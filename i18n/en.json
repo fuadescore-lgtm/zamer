@@ -5562,5 +5562,10 @@
 "Точка заземления": "Earthing point",
 "точки заземления": "earthing points",
 "Ещё точку": "One more point",
-"На место": "Reset place"
+"На место": "Reset place",
+"Провести кабель от этой точки": "Run a cable from this point",
+"трасса нарисована": "route drawn",
+"Провести кабель": "Run cable",
+"стринга местами": "of the string",
+"стринга S": "of string S"
 }
