@@ -5554,5 +5554,13 @@
 "другой группы": "of another group",
 "⏚ Провод заземления PE": "⏚ PE earthing wire",
 "главный кабель": "main cable",
-"Марка — авто": "Brand — auto"
+"Марка — авто": "Brand — auto",
+"тап по модулю ставит точку, точку можно тянуть, тап по точке — меню": "tap a module to place a point, drag a point to move it, tap a point for its menu",
+"Основную точку группы удалить нельзя — её можно перенести": "The group's main point cannot be deleted — move it instead",
+"Вернуть на место по умолчанию": "Back to the default place",
+"Поставить ещё одну точку": "Place one more point",
+"Точка заземления": "Earthing point",
+"точки заземления": "earthing points",
+"Ещё точку": "One more point",
+"На место": "Reset place"
 }
