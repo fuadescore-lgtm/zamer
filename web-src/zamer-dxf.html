@@ -614,7 +614,7 @@ function sampleDoc(){
   d.items.push({id:uid(),t:'text',p:{x:2100,y:1800},s:'Кухня 15,1 м²',h:200,L:'text'});
   return d;
 }
-function migrateDoc(d){ attachItems(d); if(!d.settings) d.settings={grid:10,textH:150,wallLabels:true,wallW:200,wallSide:-1,closeMode:'out'}; const st=d.settings; if(st.cabH!==45&&d.levels&&d.levels.some(L=>(L.items||[]).some(i=>i.t==='cab'&&i.pz))) setTimeout(()=>{ try{ if(doc===d) cabHMig(); }catch(e){ console.warn(e); } },0);
+function migrateDoc(d){ attachItems(d); if(!d.settings) d.settings={grid:10,textH:150,wallLabels:true,wallW:200,wallSide:-1,closeMode:'out'}; const st=d.settings; if(st.cabH!==2&&d.levels&&d.levels.some(L=>(L.items||[]).some(i=>i.t==='cab'&&i.pz))) setTimeout(()=>{ try{ if(doc===d) cabHMig(); }catch(e){ console.warn(e); } },0);
   if(st.wallW===undefined){ st.wallW=200; st.wallSide=-1; st.closeMode='out';
     const ex=/^Пример/.test(d.name||'');
     for(const it of d.items) if(it.t==='line'&&it.w===undefined){ it.w=(ex&&it.L==='walls')?250:0; it.side=-1; } }
@@ -6190,7 +6190,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.1.3':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.1.4':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -13387,14 +13387,14 @@ function cabMode(it){ const m=it.zm||'auto'; if((m==='dev'||m==='lv')&&['a','b']
 const CABH=45; /* cable axis above the roofing: ~30 mm clear under the cable */
 function cabSurfs(q,cache,nd){ const out=[]; let inO=false; doc.levels.forEach((L,lj)=>{ for(const r of L.items){ if(r.t==='roof'){ let g=cache.get(r.id); if(!g){ try{ g=roofGeom(roofExtended(r,lj),lj); }catch(e){ g=null; } cache.set(r.id,g); } if(!g) continue;
       let hitF=false; if(!nd) { const O=g.O||r.pts; if(O&&inPoly(O,q)) inO=true; }
-      g.faces.forEach((f,fi)=>{ if(!inPoly(f.P,q)) return; hitF=true; const pl=f.pl, th=g.th, zb=g.zb; out.push({key:r.id+':'+fi,kind:'roof',th,zf:pl?(p=>pl.nx*p.x+pl.ny*p.y+pl.c+th+CABH):(()=>zb+th+CABH)}); }); }
+      g.faces.forEach((f,fi)=>{ if(!inPoly(f.P,q)) return; hitF=true; const pl=f.pl, th=g.th, zb=g.zb; const kk=pl?Math.sqrt(1+pl.nx*pl.nx+pl.ny*pl.ny):1; /* the roofing thickness and the cable clearance are square to the slope: vertically ×1/cos */ out.push({key:r.id+':'+fi,kind:'roof',th,zf:pl?(p=>pl.nx*p.x+pl.ny*p.y+pl.c+(th+CABH)*kk):(()=>zb+th+CABH),zo:pl?(p=>pl.nx*p.x+pl.ny*p.y+pl.c+th):(()=>zb+th)}); }); }
     else if(r.t==='slab'&&r.pts&&r.pts.length>2&&inSlab(r,q)){ const sz=slabZ(r,lj), z=sz.z1+40; out.push({key:r.id,kind:'slab',th:sz.z1-sz.z0,zf:()=>z}); } } });
   if(!nd&&inO&&!out.some(o=>o.kind==='roof')){ /* точка ровно на коньке/стыке скатов: соседняя точка в 1 мм */ for(const [dx,dy] of [[0.9,0.4],[-0.9,-0.4],[0.4,-0.9],[-0.4,0.9]]){ const o2=cabSurfs({x:q.x+dx,y:q.y+dy},cache,1).filter(o=>o.kind==='roof'); if(o2.length){ out.push(...o2); break; } } } return out; }
 function cabSurfNear(q,cache,near){ const S=cabSurfs(q,cache); let best=null,bz=0; for(const s of S){ const z=s.zf(q); if(!best||(near!=null?Math.abs(z-near)<Math.abs(bz-near):z>bz)){ best=s; bz=z; } } return best; }
 /* cables on the roof were 60 mm (axis) above the roofing, now 45 (≈30 mm clear): hand-set («Свободный») heights that sat on the roof go down with them — once per project */
-function cabHMig(){ const st=doc.settings||(doc.settings={}); if(st.cabH===45) return; const cache=new Map(); let n=0;
-  doc.levels.forEach(Lv=>{ for(const c of Lv.items){ if(c.t!=='cab'||!c.pz||!c.pts) continue; c.pz=c.pz.map((v,k)=>{ if(v==null||!c.pts[k]) return v; const q=c.pts[k], z=v+(Lv.elev||0); try{ for(const s2 of cabSurfs(q,cache)) if(s2.kind==='roof'&&Math.abs(s2.zf(q)+15-z)<4){ n++; return v-15; } }catch(_){} return v; }); } });
-  st.cabH=45; if(n){ try{ persist(); redraw(); viewRefresh&&viewRefresh(); }catch(_){} } }
+function cabHMig(){ const st=doc.settings||(doc.settings={}); if(st.cabH===2) return; const cache=new Map(); let n=0;
+  doc.levels.forEach(Lv=>{ for(const c of Lv.items){ if(c.t!=='cab'||!c.pz||!c.pts) continue; c.pz=c.pz.map((v,k)=>{ if(v==null||!c.pts[k]) return v; const q=c.pts[k], z=v+(Lv.elev||0); try{ for(const s2 of cabSurfs(q,cache)) if(s2.kind==='roof'&&s2.zo){ const o=s2.zo(q); if(Math.abs(o+60-z)<4||Math.abs(o+45-z)<4){ n++; return Math.round(s2.zf(q)-(Lv.elev||0)); } } }catch(_){} return v; }); } }); /* hand-set heights that lay on the roof by the old rules — onto the roof by the new one */
+  st.cabH=2; if(n){ try{ persist(); redraw(); viewRefresh&&viewRefresh(); }catch(_){} } }
 function cabRoofTopZ(q,li,cache,near){ const s=cabSurfNear(q,cache,near!=null?near+CABH:null); return s?s.zf(q):null; }
 // высота прямого участка «между устройствами»: от верхнего вниз на вынос (20 см), к нижнему — сверху; ближе 40 см — пополам
 // «полки»: горизонтали кабелей между устройствами на одной высоте и по одной линии — разносятся по 50 мм; ниже — тот, чей нижний конец ниже (при равенстве — с длинной горизонталью)
