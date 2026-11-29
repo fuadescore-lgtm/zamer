@@ -6190,7 +6190,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.0.92':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.0.93':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -12669,8 +12669,8 @@ function swBindCanvas(cv){ const P=new Map(); let st=null, gest=null, lastTap=0,
   const apply=(sx,sy)=>{ const k=swHit(sx,sy); if(!k||st.seen.has(k)) return; st.seen.add(k); const ch=SW.tool==='add'?swAddCell(k,st.quiet):swDelCell(k); if(ch){ st.ch=true; if(SW.tool==='add') st.quiet=false; } };
   cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); const p=pos(e); P.set(e.pointerId,p); SW.tip=null; if(SW.menu){ SW.menu=null; swRender(); } /* a tap on the plan closes an open tool menu */
     if(P.size===2){ if(st&&st.ch){ const o=JSON.parse(st.snap); SW.D=o.D; SW.act=o.act; SW.U.pop(); swRefresh(); } st=null; SW.trail=null; SW.rb=null; const [a,b]=[...P.values()]; gest={d:Math.hypot(a.x-b.x,a.y-b.y),m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v:{...SW.view}}; swDraw(); return; }
-    if(e.button===0&&!SW.tl&&!SW.cn&&SW.tool==='pts'){ const hp=swPeHit(p); if(hp){ gest={pe:hp,m:p,moved:false}; clearTimeout(lpT); lpT=setTimeout(()=>{ if(gest&&gest.pe===hp&&!gest.moved){ gest.lp=true; swPeReset(hp); } },650); return; } } /* «± PE»: ⏚ point — drag: move / onto a point of another group: jumper; tap: menu; hold: back to default */
-    if(e.button===0&&!SW.tl&&!SW.cn&&SW.tool!=='con'){ let hp=null, tm=null; try{ hp=SW.tool==='pts'?null:swPeHit(p); tm=swTermHit(p); }catch(_){} if(hp||tm){ gest={pan:true,m:p,v:{...SW.view},tl:p,pk:{hp,tm}}; return; } } /* a ⏚ / «+» / «−» point: a tap selects it */
+    if(e.button===0&&!SW.tl&&!SW.cn&&SW.tool!=='con'){ const hp=swPeHit(p); if(hp){ gest={pe:hp,m:p,moved:false}; clearTimeout(lpT); lpT=setTimeout(()=>{ if(gest&&gest.pe===hp&&!gest.moved){ gest.lp=true; swPeReset(hp); } },650); return; } } /* «± PE»: ⏚ point — drag: move / onto a point of another group: jumper; tap: menu; hold: back to default */
+    if(e.button===0&&!SW.tl&&!SW.cn&&SW.tool!=='con'){ let tm=null; try{ tm=swTermHit(p); }catch(_){} if(tm){ const ph=SW.polH&&SW.polH.find(q=>q.si===tm.si&&q.pol===tm.pol); if(ph){ clearTimeout(lpT); st={p0:p,last:p,seen:new Set(),ch:false,moved:false,snap:swSnap(),pol:ph.si,ph,t0:Date.now(),quiet:false,tmk:tm}; return; } gest={pan:true,m:p,v:{...SW.view},tl:p,pk:{tm}}; return; } } /* «+» / «−»: drag — to another module, tap — its menu */
     const ph0=SW.tool==='pts'&&!SW.cn&&SW.polH&&SW.polH.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<=q.r+4);
     if(e.button===1||e.button===2||SW.tl||SW.cn||SW.tool==='ends'||SW.tool==='pe'||SW.tool==='con'||(SW.tool==='pts'&&!ph0)){ const tp=e.button===0&&(SW.tl||SW.cn||['ends','pe','con','pts'].includes(SW.tool)); gest={pan:true,m:p,v:{...SW.view},tl:tp?p:null}; return; }
     // polarity circle tap
@@ -12684,14 +12684,14 @@ function swBindCanvas(cv){ const P=new Map(); let st=null, gest=null, lastTap=0,
       const wx=V.cx+(gest.m.x-V.w/2)/V.s, wy=V.cy-(gest.m.y-V.h/2)/V.s; SW.view.s=s; SW.view.cx=wx-(m.x-V.w/2)/s; SW.view.cy=wy+(m.y-V.h/2)/s; swDraw(); return; }
     if(!st) return; if(Math.hypot(p.x-st.p0.x,p.y-st.p0.y)>6){ if(!st.moved){ st.moved=true; clearTimeout(lpT); SW.tip=null; } }
     if(!st.moved) return;
-    if(st.ph&&SW.tool==='pts'){ if(!SW.endDr){ SW.endDr={si:st.ph.si,pol:st.ph.pol,ok:swEndAllowed(st.ph.si,st.ph.pol)}; SW.endHl=null; } SW.endDr.x=p.x; SW.endDr.y=p.y; SW.endDr.k=swHit(p.x,p.y); swDraw(); return; } /* «+» / «−» dragged to another module */
+    if(st.ph&&(SW.tool==='pts'||st.tmk)){ if(SW.tsel){ SW.tsel=null; swCnUI(); } if(!SW.endDr){ SW.endDr={si:st.ph.si,pol:st.ph.pol,ok:swEndAllowed(st.ph.si,st.ph.pol)}; SW.endHl=null; } SW.endDr.x=p.x; SW.endDr.y=p.y; SW.endDr.k=swHit(p.x,p.y); swDraw(); return; } /* «+» / «−» dragged to another module */
     if(SW.tool==='frame'){ SW.rb={x0:Math.min(st.p0.x,p.x),y0:Math.min(st.p0.y,p.y),x1:Math.max(st.p0.x,p.x),y1:Math.max(st.p0.y,p.y)}; swDraw(); return; }
     if(!st.began){ st.began=true; SW.tap=false; SW.msg=''; SW.trail=[st.p0]; if(!st.pushed){ swPush(); st.pushed=true; } apply(st.p0.x,st.p0.y); }
     along(st.last,p,apply); st.last=p; SW.trail.push(p); swDraw(); });
   const end=e=>{ const p=pos(e); P.delete(e.pointerId); clearTimeout(lpT); if(gest&&gest.pe){ const g=gest; gest=null; SW.peDr=null; if(g.lp||e.type!=='pointerup'){ swDraw(); return; } if(g.moved){ swPeMove(g.pe,swS2W(p.x,p.y)); SW.psel=null; swCnUI(); } else { SW.jsel=null; SW.csel=null; SW.cn=null; SW.psel=g.pe; swCnUI(); swDraw(); } return; } /* +PE: a point only moves (connections — «Соединение»); a tap selects it */ if(gest){ const g=gest; if(!P.size) gest=null; if(g.tl&&!P.size&&e.type==='pointerup'&&Math.hypot(p.x-g.tl.x,p.y-g.tl.y)<8){ if(SW.cn) swCnTap(p); else if(g.pk) swPkSel(g.pk); else if(SW.tl) swTlTap(p.x,p.y); else if(SW.tool==='pts') swPtsTap(p); else if(SW.tool==='con') swConTap(p); else if(SW.tool==='ends'){ const k=swHit(p.x,p.y); if(k) swEndsTap(k); } else if(SW.tool==='pe'){ const k=swHit(p.x,p.y); if(k) swPeTap(k,swS2W(p.x,p.y)); } } return; } if(!st) return; const s0=st; st=null; SW.trail=null;
     if(s0.tip){ setTimeout(()=>{ if(SW){ SW.tip=null; swDraw(); } },1600); return; }
     if(s0.ph&&SW.endDr){ const D=SW.endDr; SW.endDr=null; if(e.type!=='pointerup'){ swDraw(); return; } const tg=SW.polH&&SW.polH.find(q=>q.si!==D.si&&Math.hypot(q.x-p.x,q.y-p.y)<=q.r+8); if(tg) swJoinEnds(D.si,D.pol,tg.si,tg.pol,null); else swEndDrop(D,swHit(p.x,p.y)); return; }
-    if(s0.pol!=null&&!s0.moved){ swSwap(s0.pol); return; }
+    if(s0.pol!=null&&!s0.moved){ if(s0.tmk) swPkSel({tm:s0.tmk}); else swSwap(s0.pol); return; }
     if(SW.tool==='frame'){ const r=SW.rb; SW.rb=null; if(r&&s0.moved&&r.x1-r.x0>8&&r.y1-r.y0>8) swFrame(r); else swDraw(); return; }
     if(s0.moved){ if(s0.ch){ swRefresh(); swRender(); } else { if(s0.pushed){ SW.U.pop(); } swDraw(); } return; }
     // tap: double tap on a roof face — this face to the whole screen
