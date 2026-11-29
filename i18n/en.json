@@ -5577,5 +5577,11 @@
 "жилой": "core",
 "перенесён на этот модуль — стринг перестроен": "moved onto this module — the string is rewired",
 "стоят там, куда вы их перенесли": "are where you moved them",
-"Стринги перестроены": "Strings rewired"
+"Стринги перестроены": "Strings rewired",
+"не пройти по всем модулям стринга. Выберите другой модуль (обычно — крайний": "cannot pass through all modules of the string. Pick another module (usually an end one",
+"модуля своего стринга (маленькие": "of a module of its string (small",
+"сюда нельзя — от «+» до": "cannot go here — from «+» to",
+"ставится только на": "goes only onto",
+"красные": "red",
+"чёрные": "black"
 }
