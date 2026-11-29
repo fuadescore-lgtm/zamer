@@ -6248,7 +6248,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.0.97':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.0.98':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -13929,6 +13929,8 @@ function tube(M,A,B,r,col,tag){ const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]], L=Math.
   for(let k=0;k<6;k++) addQuad(M,ring(A,k),ring(B,k),ring(B,k+1),ring(A,k+1),col,tag); }
 /* side normals of a cable route (XY, per vertex): horizontal runs keep one side through turns, vertical runs take the neighbouring horizontal run's side —
    cores laid with these offsets stay parallel and never swap places (DC pair, PE alongside) */
+/* a core / PE shifted sideways from a route point on a roof: it keeps the same height ABOVE the roof (rises / falls with the slope), so on a slope it neither sinks into the roofing nor floats */
+function roofLift(q,d,cache){ try{ const p0={x:q[0],y:q[1]}, p1={x:q[0]+d[0],y:q[1]+d[1]}; let best=null, bd=15; for(const s2 of cabSurfs(p0,cache)) if(s2.kind==='roof'){ const e=Math.abs(s2.zf(p0)-q[2]); if(e<bd){ bd=e; best=s2; } } if(!best) return 0; const v=best.zf(p1)-best.zf(p0); return isFinite(v)?v:0; }catch(_){ return 0; } }
 function cabSideN(Q){
   /* нормаль смещения жил: горизонтальная, на вертикальных участках — от соседнего горизонтального; в вершине — средняя (жилы не меняются местами) */
   const N=[]; for(let i=0;i<Q.length-1;i++){ const dx=Q[i+1][0]-Q[i][0], dy=Q[i+1][1]-Q[i][1], l=Math.hypot(dx,dy); N.push(l>20?[-dy/l,dx/l]:null); }
@@ -13945,7 +13947,7 @@ function cabMesh(M,it,li){ let Q=cabPath(it,li); if(Q.length<2) return; const ki
   if(kind==='pe'){ const cc=rgbOf('#94d82d'), rp=Math.max(10,r*0.7); for(let i=0;i<Q.length-1;i++) tube(M,Q[i],Q[i+1],rp,cc,'cab'); for(let i=1;i<Q.length-1;i++) tubeJoint(M,Q[i],rp*1.06,cc,'cab'); return; }
   if(kind==='ac'){ const cc=rgbOf('#6c757d'); for(let i=0;i<Q.length-1;i++) tube(M,Q[i],Q[i+1],r,cc,'cab'); for(let i=1;i<Q.length-1;i++) tubeJoint(M,Q[i],r*1.06,cc,'cab'); return; }
   const VN=cabSideN(Q);
-  const off=r*1.25; for(const [sg,col] of [[1,'#e03131'],[-1,'#212529']]){ const O=Q.map((q,i)=>[q[0]+VN[i][0]*off*sg,q[1]+VN[i][1]*off*sg,q[2]]); const cc=rgbOf(col); for(let i=0;i<O.length-1;i++) tube(M,O[i],O[i+1],r,cc,'cab'); for(let i=1;i<O.length-1;i++) tubeJoint(M,O[i],r*1.06,cc,'cab'); } try{ strTailMesh(M,it,li,Q,r); }catch(_){} if(mcOn(it)) mcRings(M,Q,VN,r); }
+  const off=r*1.25, rc=new Map(); for(const [sg,col] of [[1,'#e03131'],[-1,'#212529']]){ const O=Q.map((q,i)=>{ const d=[VN[i][0]*off*sg,VN[i][1]*off*sg]; return [q[0]+d[0],q[1]+d[1],q[2]+roofLift(q,d,rc)]; }); const cc=rgbOf(col); for(let i=0;i<O.length-1;i++) tube(M,O[i],O[i+1],r,cc,'cab'); for(let i=1;i<O.length-1;i++) tubeJoint(M,O[i],r*1.06,cc,'cab'); } try{ strTailMesh(M,it,li,Q,r); }catch(_){} if(mcOn(it)) mcRings(M,Q,VN,r); }
 /* multi-core cable in 3D: violet marker bands around the bundle every metre */
 function mcRings(M,Q,VN,r){ const cc=rgbOf('#7048e8'), rr=r*3.3, cof=-r*1.6; let acc=0, nx=600; for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); while(nx<=acc+L&&L>0){ const t=(nx-acc)/L, n=VN[i]||[0,0], c=[a[0]+(b[0]-a[0])*t+n[0]*cof,a[1]+(b[1]-a[1])*t+n[1]*cof,a[2]+(b[2]-a[2])*t], u=[(b[0]-a[0])/L*22,(b[1]-a[1])/L*22,(b[2]-a[2])/L*22]; tube(M,[c[0]-u[0],c[1]-u[1],c[2]-u[2]],[c[0]+u[0],c[1]+u[1],c[2]+u[2]],rr,cc,'cab'); nx+=1000; } acc+=L; } }
 // хвосты строк в 3D: под панелями — вдоль ряда, потом по скату к точке сбора; «+» красный, «−» чёрный (строятся заново при каждом изменении)
@@ -14487,7 +14489,7 @@ function peMarks3D(M){ for(const p of strPEPts()){ try{ const f=itemById(p.arr),
 function pePaths(minOff){ let G=[]; try{ G=peGroups(); }catch(_){ return []; } const r=12, out=[];
   const along=(it,li,lane,cut)=>{ let Q=null; try{ Q=onLv(li,()=>cabPath(it,li)); }catch(_){} if(!Q||Q.length<2) return; const VN=cabSideN(Q), R=onLv(li,()=>cabR(it,li)), pair=!isTail(it)&&!HCAB[R.kind]&&R.kind!=='ac', gap=6, ln=(lane||0)*(2*r+gap);
     let off=pair?-(R.r*1.25+R.r+gap+r+ln):(R.r+gap+r+ln); /* DC pair: + | − | PE (next to the black core); single cable: PE beside it */ if(minOff&&Math.abs(off)<minOff*(1+(lane||0))) off=Math.sign(off||1)*minOff*(1+(lane||0));
-    let sh=Q.map((q,i)=>[q[0]+VN[i][0]*off,q[1]+VN[i][1]*off,q[2]]); if(cut) sh=peSlice(sh,Q,cut.p,cut.start); out.push({P:sh,li,mark:!!(cut&&cut.mark),end:cut?(cut.start?sh[sh.length-1]:sh[0]):null,it}); };
+    const rc=new Map(); let sh=Q.map((q,i)=>{ const d=[VN[i][0]*off,VN[i][1]*off]; return [q[0]+d[0],q[1]+d[1],q[2]+roofLift(q,d,rc)]; }); if(cut) sh=peSlice(sh,Q,cut.p,cut.start); out.push({P:sh,li,mark:!!(cut&&cut.mark),end:cut?(cut.start?sh[sh.length-1]:sh[0]):null,it}); };
   const LN=new Map(); /* several device PE conductors along one cable — side by side, each in its own lane */
   for(const g of G){ if(!g.on) continue; if(g.type==='dev'){ if(g.man||!g.path) continue; for(const o of g.path){ const n=LN.get(o.it.id)||0; LN.set(o.it.id,n+1); const li=doc.levels.findIndex(L=>L.items.includes(o.it)); if(li>=0) along(o.it,li,n); } continue; }
     const it=g.type==='str'||g.type==='join'?g.main:g.cab; const li=doc.levels.findIndex(L=>L.items.includes(it)); if(li<0) continue;
