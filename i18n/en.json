@@ -5575,5 +5575,7 @@
 "Удалить провод": "Delete wire",
 "Отдельный": "Separate",
 "жилой": "core",
-"перенесён на этот модуль — стринг перестроен": "moved onto this module — the string is rewired"
+"перенесён на этот модуль — стринг перестроен": "moved onto this module — the string is rewired",
+"стоят там, куда вы их перенесли": "are where you moved them",
+"Стринги перестроены": "Strings rewired"
 }
