@@ -5568,5 +5568,11 @@
 "Провести кабель": "Run cable",
 "стринга местами": "of the string",
 "стринга S": "of string S",
-"ставится на модули своей группы — отпустите на них": "goes on the modules of its own group — release it there"
+"ставится на модули своей группы — отпустите на них": "goes on the modules of its own group — release it there",
+"инвертора — отдельным проводом вдоль": "of the inverter — a separate wire along",
+"убран — заземление инвертора": "removed — the inverter is earthed by",
+"Отдельный провод": "Separate wire",
+"Удалить провод": "Delete wire",
+"Отдельный": "Separate",
+"жилой": "core"
 }
