@@ -6248,7 +6248,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.0.89':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.0.90':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9936,6 +9936,8 @@ function open3D(){ linkPick=null; ridgePick=null; let M=bmLive(); if(!M.tri.leng
     if(mechOn&&(!best||best.rid&&best.tag==='mech')){ rfOff(); viewSelect(null,null,null,el.querySelector('.v3w')); upload(true); draw(); v3Panel(); return; }
     if(mechOn&&!(best&&(best.tag==='mech'||best.tag==='solar'||best.tag==='frame'||best.tag==='glass'))){ rfOff(); xSel=null; v3.sel=null; vp.hidden=true; viewSelect(null,null,null,el.querySelector('.v3w')); upload(true); draw(); v3Panel(); return; } /* «Механика»: стены и крыша не выбираются — касание по ним снимает выбор */
     if(mechOn&&rfSel) rfOff();
+    if(tool==='select'&&!mechOn&&!wrPick&&!vHidK('pe')&&!(best&&(best.tag==='cab'||best.tag==='dev')&&!(typeof best.iid==='string'&&best.iid.startsWith('pej:')))){ /* a thin PE jumper: a near tap is enough */ let bk=null, bd=lastPT==='mouse'?7:14; try{ for(const o2 of pePaths(0)){ if(!o2.jk) continue; for(let i=0;i<o2.P.length-1;i++){ const A=proj(o2.P[i]), B=proj(o2.P[i+1]); if(!A||!B) continue; const dd=segDistW({x,y},A,B); if(dd<bd){ bd=dd; bk=o2.jk; } } } }catch(_){} if(bk){ pejOpen(bk); return; } }
+    if(best&&typeof best.iid==='string'&&best.iid.startsWith('pej:')&&!mechOn){ pejOpen(best.iid.slice(4)); return; } /* a PE jumper drawn in «Стринги» — edited there */
     let it=null; if(best){ if(best.rid&&(best.li==null||!best.iid)){ best={...best,iid:best.rid,li:doc.levels.findIndex(L=>L.items.some(i=>i.id===best.rid))}; } const L=doc.levels[best.li]; it=L&&L.items.find(i=>i.id===best.iid);
       // попали в стену рядом с проёмом (откос, четверть) — берём сам проём
       if(it&&isWall(it)){ const P={x:o[0]+d[0]*bt,y:o[1]+d[1]*bt}, zP=o[2]+d[2]*bt; onLv(best.li,()=>{ const z=wallZ(it,best.li); for(const h of L.items){ if(!isHole(h)||h.wall!==it.id) continue; const g=holeGeom(h); if(!g) continue; const sp=g.proj(P), zs=z.z0+(h.sill||0);
@@ -12591,6 +12593,10 @@ function swCnMain(){ const C=SW.cn; if(!C||C.kind!=='dc'||!C.term) return; const
   anEdit(()=>{ const f=itemById(t.arr), li=f?f.li:dev.li; doc.levels[li].items.push({id:uid(),t:'cab',k:'dc',pts:swMainPts(t,mid,dev.d),a:{id:t.arr},b:{id:dev.d.id},zm:'roof',z:0}); strOwnC=null; anTouch(); },'');
   SW.msg='⚡ Главный кабель S'+swNo(t.si)+' → '+(dev.d.k==='dcb'?'DC-бокс':'инвертор')+': по вашей трассе на кровле, спуск и ввод — по правилам'; swRender(); try{ redraw(); viewRefresh(); }catch(_){} }
 /* a PE jumper: tap — its panel (Ред. эскиз, Удалить, wire and section of its PE), the same panel while it is drawn */
+/* a PE jumper tapped in 3D / on the plan: «Стринги» opens with it selected and in view (its route is edited there) */
+function pejOpen(jk){ const i=jk.lastIndexOf('|'), key=jk.slice(0,i), ji=+jk.slice(i+1); let g=null, j=null; try{ g=peGroups().find(q=>q.key===key); j=g&&(g.jumps||[])[ji]; }catch(_){} if(!j) return;
+  const a=j.a, b=j.b; if(!SW||!document.getElementById('sw')) swOpen(); if(!SW) return; let g2=null, j2=null; try{ for(const q of peGroups()){ if(q.type!=='str') continue; for(const x of q.jumps||[]) if((j.id&&x.id===j.id)||(!j.id&&x.a&&x.b&&Math.hypot(x.a.x-a.x,x.a.y-a.y)<1&&Math.hypot(x.b.x-b.x,x.b.y-b.y)<1)){ g2=q; j2=x; } } }catch(_){} if(!j2) return;
+  const P=j2.P?j2.P.map(q=>({x:q[0],y:q[1]})):[a,b]; try{ const xs=P.map(q=>q.x), ys=P.map(q=>q.y), m=1500; swFit([{x:Math.min(...xs)-m,y:Math.min(...ys)-m},{x:Math.max(...xs)+m,y:Math.min(...ys)-m},{x:Math.max(...xs)+m,y:Math.max(...ys)+m},{x:Math.min(...xs)-m,y:Math.max(...ys)+m}]); }catch(_){} swJSel({type:'pe',j:j2,g:g2}); swRender(); }
 function swJSel(h){ SW.cn=null; SW.csel=null; SW.jsel=h; swCnUI(); swDraw(); }
 /* cables on the roof plan of the window (main cables, string routes): tap — its panel with «Удалить» */
 function swCabHit(p,rad){ let best=null, bd=rad||10; for(const Lv of doc.levels) for(const it of Lv.items){ if(it.t!=='cab'||!it.pts||it.pts.length<2) continue; for(let i=0;i<it.pts.length-1;i++){ const d=segDistW(p,swW2S(it.pts[i]),swW2S(it.pts[i+1])); if(d<bd){ bd=d; best=it; } } } return best; }
@@ -14284,7 +14290,7 @@ function peAxis(pa,pb,F){ const u=F&&F.u?F.u:{x:1,y:0}, b={x:-u.y,y:u.x}, dx=pb.
 function peArrF(arr){ const f=itemById(arr); if(!f) return null; const F=onLv(f.li,()=>insFrame(f.it,f.li)); if(!F||!F.zt) return null; return {f,F,S:strSurf(f.it,F),top:(f.it.off==null?150:f.it.off)+(f.it.th||30)}; }
 const peTop=(A,q,n)=>{ if(!A.S) return [q.x,q.y,A.F.zt(q)+A.top+(n||0)]; const P0=A.S(q,n||0), P1=A.S({x:2*q.x-P0[0],y:2*q.y-P0[1]},n||0); return [q.x,q.y,P1[2]]; }; /* on the module top right above q (the surface point is lifted along the normal, so step back once) */
 /* jumper between two arrays: from the link point down to the roof, along the roof surface (axis route), up to the other link point */
-function peJump3(pa,pb,mid){ const A=peArrF(pa.arr), B=peArrF(pb.arr); if(!A||!B) return null; const P2=mid&&mid.length?[{x:pa.x,y:pa.y},...mid,{x:pb.x,y:pb.y}]:peAxis(pa,pb,A.F), out=[peTop(A,pa,6)];
+function peJump3(pa,pb,mid){ const A=peArrF(pa.arr), B=peArrF(pb.arr); if(!A||!B) return null; /* over the real roof (both slopes, ridge exact, squared ends) — the array plane alone tilts the route on the other slope */ try{ const D=peDrape(pa,pb,mid); if(D&&D.length>1) return D; }catch(_){} const P2=mid&&mid.length?[{x:pa.x,y:pa.y},...mid,{x:pb.x,y:pb.y}]:peAxis(pa,pb,A.F), out=[peTop(A,pa,6)];
   P2.forEach((q,i)=>{ const Z=i===P2.length-1?B:A; out.push([q.x,q.y,Z.F.zt(q)+20]); }); out.push(peTop(B,pb,6));
   /* down from the washer along the module normal, not straight down */ const fa=nFoot(out[0],A.F,20), fb=nFoot(out[out.length-1],B.F,20); if(fa) out[1]=fa; if(fb&&out.length>3) out[out.length-2]=fb; return out; }
 /* lead from a moved main point to the connection point: along the modules */
@@ -14364,7 +14370,7 @@ function peDrape(pa,pb,mid){ const A=peArrF(pa.arr), B=peArrF(pb.arr); if(!A||!B
   /* a ridge / hip between two samples: find the break exactly, so the conductor goes over it and not through the roof as a chord */
   for(let i=0;i<S.length-1;i++){ const a=S[i], b=S[i+1], q={x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}; if(Math.hypot(b[0]-a[0],b[1]-a[1])<3) continue; const zm=zAt(q,i<S.length/2?A:B); if(Math.abs(zm-(a[2]+b[2])/2)>1.5){ S.splice(i+1,0,[q.x,q.y,zm]); i--; } }
   const T=[S[0]]; for(let i=1;i<S.length-1;i++){ const a=T[T.length-1], b=S[i], c=S[i+1], u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], v=[c[0]-b[0],c[1]-b[1],c[2]-b[2]], cr=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]), lu=Math.hypot(...u), lv=Math.hypot(...v); if(lu>0&&lv>0&&cr/(lu*lv)<0.003) continue; T.push(b); } T.push(S[S.length-1]);
-  const ta=peTop(A,pa,6), tb=peTop(B,pb,6), fa=nFoot(ta,A.F,60), fb=nFoot(tb,B.F,60); if(fa) T[0]=fa; if(fb&&T.length>1) T[T.length-1]=fb; return [ta,...T,tb]; }
+  const ta=peTop(A,pa,6), tb=peTop(B,pb,6), fa=nFoot(ta,A.F,60), fb=nFoot(tb,B.F,60); /* the foot of the riser is shifted along the fall line: keep the drawn point after it, so the drawn legs stay square in plan */ const put=(f,E,N,atEnd)=>{ if(!f) return; const dx=N[0]-E[0], dy=N[1]-E[1], l=Math.hypot(dx,dy); const t=l>1?((f[0]-E[0])*dx+(f[1]-E[1])*dy)/(l*l):0, lat=l>1?Math.abs((f[0]-E[0])*dy-(f[1]-E[1])*dx)/l:Math.hypot(f[0]-E[0],f[1]-E[1]); if(lat<5&&t>=0&&t<1||Math.hypot(f[0]-E[0],f[1]-E[1])<=5){ if(atEnd) T[T.length-1]=f; else T[0]=f; } else { if(atEnd) T.push(f); else T.unshift(f); } }; /* the foot lies on the first leg — it starts there; otherwise the drawn point stays after it (no slant in plan) */ if(T.length>1){ put(fa,T[0],T[1],false); put(fb,T[T.length-1],T[T.length-2],true); } return [ta,...T,tb]; }
 function peJoin(out,kk,e2){ if(peCfg().mode==='sep') return; const by=new Map(); for(const g of out){ if(g.type!=='str'||!g.to||!g.Q||g.Q.length<2||(g.main&&g.main.mc)) continue; const k=g.to.it.id; if(!by.has(k)) by.set(k,[]); by.get(k).push(g); }
   for(const [dk,L] of by){ if(L.length<2) continue; const O=L.map(g=>g.ki===0?g.Q:g.Q.slice().reverse()), tol=300, J=[];
     for(let i=0;i<L.length;i++){ const Q=O[i], Ln=pathLen(Q); let j=Ln; for(let s=Ln;s>=0;s-=100){ const p=pePtAt(Q,s); if(O.every((Q2,k)=>k===i||peDistPl(p,Q2)<tol)) j=s; else break; } J.push({s:j,Ln}); }
@@ -14471,7 +14477,7 @@ function pePaths(minOff){ let G=[]; try{ G=peGroups(); }catch(_){ return []; } c
   for(const g of G){ if(!g.on) continue; if(g.type==='dev'){ if(g.man||!g.path) continue; for(const o of g.path){ const n=LN.get(o.it.id)||0; LN.set(o.it.id,n+1); const li=doc.levels.findIndex(L=>L.items.includes(o.it)); if(li>=0) along(o.it,li,n); } continue; }
     const it=g.type==='str'||g.type==='join'?g.main:g.cab; const li=doc.levels.findIndex(L=>L.items.includes(it)); if(li<0) continue;
     if(g.type==='str'&&g.noTrunk){} /* its PE is drawn by hand to the device */ else if(g.type==='str'&&g.jn) along(it,li,0,{p:g.jn.p,start:g.ki===0}); else if(g.type==='join') along(it,li,0,{p:g.jp,start:g.ki!==0,mark:true}); else along(it,li,0);
-    if(g.type==='str'){ for(const j of g.jumps||[]) if(j.P&&!j.man) out.push({P:j.P,li:j.a.li,it:null,jump:true});
+    if(g.type==='str'){ (g.jumps||[]).forEach((j,ji)=>{ if(j.P&&!j.man) out.push({P:j.P,li:j.a.li,it:null,jump:true,jk:g.key+'|'+ji}); });
       /* from the main ⏚ point: down along the module normal, then on the roof to where the PE trunk starts (next to the main cable) */ let ld=null; try{ const rt=g.pts&&g.pts.find(q=>q.root)||strPEPts().find(q=>q.root&&q.gid===it.id), tr=out.filter(o=>o.it===it).pop(); if(rt&&tr){ const A=peArrF(rt.arr), e0=tr.P[0], e1=tr.P[tr.P.length-1], T=Math.hypot(e0[0]-rt.x,e0[1]-rt.y)<=Math.hypot(e1[0]-rt.x,e1[1]-rt.y)?e0:e1; if(A&&Math.hypot(T[0]-rt.x,T[1]-rt.y)>60){ const top=peTop(A,rt,6), ft=nFoot(top,A.F,60)||[rt.x,rt.y,A.F.zt(rt)+60];
           /* the last leg comes in along the trunk's first run, so the PE stays parallel to the main cable at its distance; the corner before it is square */
           const TP=T===e0?tr.P:tr.P.slice().reverse(); let dn=null; for(let i=1;i<TP.length;i++){ const dx=TP[i][0]-T[0], dy=TP[i][1]-T[1], l=Math.hypot(dx,dy); if(l>1){ dn={x:dx/l,y:dy/l}; break; } }
@@ -14480,7 +14486,7 @@ function pePaths(minOff){ let G=[]; try{ G=peGroups(); }catch(_){ return []; } c
           ld=[top,ft,...P2.slice(1,-1).map(q=>[q.x,q.y,A.F.zt(q)+60]),T]; } } }catch(_){ ld=null; }
       if(ld) out.push({P:ld,li,it:null,lead:true}); else if(g.lead) out.push({P:g.lead,li,it:null,lead:true}); } }
   return out; }
-function peMesh(M){ const col=rgbOf('#94d82d'), r=12; for(const o of pePaths(0)){ const sh=o.P; if(o.mark&&o.end) tubeJoint(M,o.end,r*1.6,col,'cab'); for(let i=0;i<sh.length-1;i++) tube(M,sh[i],sh[i+1],r,col,'cab'); for(let i=1;i<sh.length-1;i++) tubeJoint(M,sh[i],r*1.06,col,'cab'); } }
+function peMesh(M){ const col=rgbOf('#94d82d'), r=12, c0=M.cur, l0=M.curLi; for(const o of pePaths(0)){ const sh=o.P; M.cur=o.jk?'pej:'+o.jk:c0; if(o.jk) M.curLi=o.li; else M.curLi=l0; /* a PE jumper is picked by a tap in 3D */ if(o.mark&&o.end) tubeJoint(M,o.end,r*1.6,col,'cab'); for(let i=0;i<sh.length-1;i++) tube(M,sh[i],sh[i+1],r,col,'cab'); for(let i=1;i<sh.length-1;i++) tubeJoint(M,sh[i],r*1.06,col,'cab'); } M.cur=c0; M.curLi=l0; }
 // ===== Существующее оборудование: прибор, аппараты внутри, кабель — «сущ.» не входит в смету, но проверяется =====
 const EXCOL={inv:'#ffffff',dcb:'#ffa94d',pnl:'#ffc9c9',bat:'#99e9f2'}, EXCOL2={inv:'#868e96',dcb:'#e8590c',pnl:'#c92a2a',bat:'#1098ad'};
 /* apparatus code of a row / BOM line: «QS1» → «QS»; panel lines by their name */
