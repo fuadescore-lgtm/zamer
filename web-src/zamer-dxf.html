@@ -1973,11 +1973,16 @@ function gsmChange(t){ const it=gsmIt(); if(!it) return false; const id=t.id, v=
 function gsmSelPanel(sel){ return `<div class="title">GSM-башня <b>${vFmt(vr((+sel.th||9000)/1000,1),1)} м · лап ${sel.pts.length}</b></div>${ICOPY()}${IB('gsEd','pen','Правка (двойное касание)')}${IDEL()}${lvSel(sel)}`; }
 /* 3D — after the rest of the model: each part stands on what is under it */
 function gsmTopZ(M,x,y,def){ let z=-1e18; for(const t of M.tri){ if(t.tag==='gsm'||t.tag==='cab'||t.tag==='glass') continue; const [a,b,c]=t.v; if(x<Math.min(a[0],b[0],c[0])||x>Math.max(a[0],b[0],c[0])||y<Math.min(a[1],b[1],c[1])||y>Math.max(a[1],b[1],c[1])) continue; const h=sfRayTri([x,y,1e7],[0,0,-1],a,b,c); if(h>0){ const zz=1e7-h; if(zz>z) z=zz; } } return z>-1e17?z:def; }
+function gsmHit(M,x,y,def){ let z=-1e18, n=[0,0,1]; for(const t of M.tri){ if(t.tag==='gsm'||t.tag==='cab'||t.tag==='glass') continue; const [a,b,c]=t.v; if(x<Math.min(a[0],b[0],c[0])||x>Math.max(a[0],b[0],c[0])||y<Math.min(a[1],b[1],c[1])||y>Math.max(a[1],b[1],c[1])) continue; const h=sfRayTri([x,y,1e7],[0,0,-1],a,b,c); if(h>0){ const zz=1e7-h; if(zz>z){ z=zz; let m=V3x(V3s(b,a),V3s(c,a)); const l=Math.hypot(...m); if(l>1e-9){ m=V3m(m,1/l); if(m[2]<0) m=V3m(m,-1); if(m[2]>0.05) n=m; } } } } return z>-1e17?{z,n}:{z:def,n:[0,0,1]}; }
+/* a box lying on the surface: its base follows the plane under it (roof slope), its height goes square to it */
+function gsmSlab(M,P,H,t,col){ const n=H.n, c=P.reduce((s,q)=>({x:s.x+q.x/P.length,y:s.y+q.y/P.length}),{x:0,y:0}), on=q=>[q.x,q.y,H.z-(n[0]*(q.x-c.x)+n[1]*(q.y-c.y))/n[2]], B=P.map(on), T=B.map(v=>[v[0]+n[0]*t,v[1]+n[1]*t,v[2]+n[2]*t]), k=P.length;
+  addTri(M,T[0],T[1],T[2],col,'gsm'); addTri(M,T[0],T[2],T[3],col,'gsm'); addTri(M,B[0],B[2],B[1],col,'gsm'); addTri(M,B[0],B[3],B[2],col,'gsm'); for(let i=0;i<k;i++){ const j=(i+1)%k; addTri(M,B[i],B[j],T[j],col,'gsm'); addTri(M,B[i],T[j],T[i],col,'gsm'); }
+  return [c.x+n[0]*t,c.y+n[1]*t,H.z+n[2]*t]; } /* the centre of its top */
 function gsmBar(M,A,B,s,col){ const d=V3s(B,A), L=Math.hypot(...d); if(L<1) return; const u=V3m(d,1/L), r=Math.abs(u[2])<0.9?[0,0,1]:[1,0,0], e1=V3m(V3n(V3x(u,r)),s/2), e2=V3m(V3n(V3x(u,e1)),s/2), P=(O,i,j)=>[O[0]+e1[0]*i+e2[0]*j,O[1]+e1[1]*i+e2[1]*j,O[2]+e1[2]*i+e2[2]*j], Q=[[-1,-1],[1,-1],[1,1],[-1,1]];
   for(let k=0;k<4;k++){ const [i0,j0]=Q[k], [i1,j1]=Q[(k+1)%4], a=P(A,i0,j0), b=P(B,i0,j0), c=P(B,i1,j1), e=P(A,i1,j1); addTri(M,a,b,c,col,'gsm'); addTri(M,a,c,e,col,'gsm'); } }
 function gsmBox(M,P,z0,z1,col){ extrude(M,P,z0,z1,col,'gsm'); }
-function gsmMesh(M,it,li){ const el=+(doc.levels[li]||{}).elev||0, steel=rgbOf(it.fc,'#b9c0c8'), conc=[0.62,0.63,0.64], c=it.p, z0=gsmTopZ(M,c.x,c.y,el), ft=Math.max(10,+it.ft||200), zt=z0+ft, H=Math.max(500,+it.th||9000), w=Math.max(100,+it.tw||400), tm=Math.max(5,+it.tm||40), sh=it.sh||'tri';
-  gsmBox(M,gsmFound(it),z0,zt,conc);
+function gsmMesh(M,it,li){ const el=+(doc.levels[li]||{}).elev||0, steel=rgbOf(it.fc,'#b9c0c8'), conc=[0.62,0.63,0.64], c=it.p, HF=gsmHit(M,c.x,c.y,el), ft=Math.max(10,+it.ft||200), H=Math.max(500,+it.th||9000), w=Math.max(100,+it.tw||400), tm=Math.max(5,+it.tm||40), sh=it.sh||'tri';
+  const zt=gsmSlab(M,gsmFound(it),HF,ft,conc)[2]; /* the foundation lies on the slope; the tower stands upright on it */
   let top=[], R0=w/2; if(sh==='mono'){ const N=12, ring=(r)=>Array.from({length:N},(_,k)=>({x:c.x+Math.cos(k/N*Math.PI*2)*r,y:c.y+Math.sin(k/N*Math.PI*2)*r})); gsmBox(M,ring(w*0.8),zt,zt+tm,steel); gsmBox(M,ring(w/2),zt+tm,zt+H,steel); }
   else { const L=gsmLegs(it), n=L.length, bay=Math.max(600,w*1.4), nb=Math.max(1,Math.round(H/bay)), hb=H/nb, s2=Math.max(5,tm*0.6); R0=Math.hypot(L[0].x-c.x,L[0].y-c.y);
     for(const q of L) gsmBar(M,[q.x,q.y,zt],[q.x,q.y,zt+H],tm,steel);
@@ -1986,7 +1991,7 @@ function gsmMesh(M,it,li){ const el=+(doc.levels[li]||{}).elev||0, steel=rgbOf(i
   { const ph=Math.min(1400,H*0.2), pw=280, pd=100, zc=zt+H-ph/2-60, ro=R0+180, pc=[0.94,0.94,0.94]; for(let k=0;k<3;k++){ const a=Math.PI/2+k*2*Math.PI/3, u={x:Math.cos(a),y:Math.sin(a)}, n={x:-u.y,y:u.x}, C2={x:c.x+u.x*ro,y:c.y+u.y*ro}, P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>({x:C2.x+u.x*pd/2*i+n.x*pw/2*j,y:C2.y+u.y*pd/2*i+n.y*pw/2*j}));
       gsmBox(M,P,zc-ph/2,zc+ph/2,pc); gsmBar(M,[c.x+u.x*R0,c.y+u.y*R0,zc],[C2.x-u.x*pd/2,C2.y-u.y*pd/2,zc],40,steel); } } /* 3 RF panels */
   const gz=Math.min(H,Math.max(100,+it.gz||6000)), lt=Math.max(10,+it.lt||200);
-  for(const q of it.pts){ const zf=gsmTopZ(M,q.x,q.y,el); gsmBox(M,gsmFootPoly(it,q),zf,zf+lt,conc); const D=Math.hypot(q.x-c.x,q.y-c.y)||1, u={x:(q.x-c.x)/D,y:(q.y-c.y)/D}; gsmBar(M,[q.x,q.y,zf+lt],[c.x+u.x*R0,c.y+u.y*R0,zt+gz],12,[0.35,0.37,0.4]); } }
+  for(const q of it.pts){ const Hq=gsmHit(M,q.x,q.y,el), T=gsmSlab(M,gsmFootPoly(it,q),Hq,lt,conc), D=Math.hypot(q.x-c.x,q.y-c.y)||1, u={x:(q.x-c.x)/D,y:(q.y-c.y)/D}; gsmBar(M,T,[c.x+u.x*R0,c.y+u.y*R0,zt+gz],12,[0.35,0.37,0.4]); } } /* feet lie on the slope too */
 function gsmPass(M){ doc.levels.forEach((L,li)=>{ if(L.gp) return; for(const it of L.items){ if(it.t!=='gsm'||vHid(it)) continue; M.cur=it.id; M.curLi=li; try{ gsmMesh(M,it,li); }catch(e){ console.warn('gsm',e); } } }); }
 function lnSurf(){ if(isLnSk(planEd)){ lnCommit(); planEd=null; } setTool('select'); selId=null; open3D(); if(typeof v3==='undefined'||!v3||!v3.el||v3.el.hidden) return; primK='ext'; xSel=null; v3.sel=null; v3.vpOn=false; v3.act=null; if(selMode==='multi') msLeave(); setTool('hole'); holeType='prim'; PDS=null; selId=null; panelKey=''; syncPanel(); dockPanel(v3.el.querySelector('.v3w')); try{ v3.refresh(); }catch(_){} try{ v3.redraw(); }catch(_){} toastOff(); } /* 3D, «Экструд»: the next tap picks the face */
 function extFaceTris(VA,pl){ const W=pl.WP, out=[]; for(const t of VA.tri()){ if((t.iid||t.rid)!==pl.iid) continue; const [a,b,c]=t.v; let n=V3x(V3s(b,a),V3s(c,a)); const ln=Math.hypot(...n); if(ln<1e-9) continue; n=V3m(n,1/ln); if(Math.abs(V3d(n,W.n))<0.999) continue; if(Math.abs(V3d(V3s(a,W.P0),W.n))>3) continue; out.push(t.v); } return out; }
@@ -6414,7 +6419,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.17':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.18':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
