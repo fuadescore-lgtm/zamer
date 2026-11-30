@@ -1984,14 +1984,13 @@ function ldDrape(FS,P){ const out=[]; if(!FS.length||P.length<2) return out; con
     out.push(pt(B,fi)); }
   return out; }
 function ldMesh(M,it,li){ let G; try{ G=ldGeom(it); }catch(_){ return; } const FS=ldFaces(it,li); if(!FS.length||G.C.length<2) return; const sh=Math.max(20,+it.sh||80), col=rgbOf(it.fc,'#b8bec6'), P3=q=>[q.x,q.y,q.z], up=(q,h)=>[q.x+q.n[0]*h,q.y+q.n[1]*h,q.z+q.n[2]*h];
-  const quad=(a,b,c,d)=>{ addTri(M,a,b,c,col,'ldr'); addTri(M,a,c,d,col,'ldr'); addTri(M,a,c,b,col,'ldr'); addTri(M,a,d,c,col,'ldr'); };
+  const quad=(a,b,c,d)=>{ addTri(M,a,b,c,col,'ldr'); addTri(M,a,c,d,col,'ldr'); }; /* one-sided: the view draws both sides */
   const bt=Math.max(1,+it.bt||20)/2;
   for(const S of [G.L,G.R]){ const D=ldDrape(FS,S); for(let i=0;i<D.length-1;i++){ const a=D[i], b=D[i+1], dir=V3s(P3(b),P3(a)); if(Math.hypot(...dir)<0.5) continue; const n=V3n(V3a(a.n,b.n)), sv=V3m(V3n(V3x(n,dir)),bt), off=(q,k)=>[q[0]+sv[0]*k,q[1]+sv[1]*k,q[2]+sv[2]*k];
-      const A0=P3(a), B0=P3(b), A1=up(a,sh), B1=up(b,sh); quad(off(A0,1),off(B0,1),off(B1,1),off(A1,1)); quad(off(A0,-1),off(B0,-1),off(B1,-1),off(A1,-1)); quad(off(A1,1),off(B1,1),off(B1,-1),off(A1,-1)); quad(off(A0,1),off(B0,1),off(B0,-1),off(A0,-1));
-      M.lines.push([A1,B1],[A0,B0]); } }
+      const A0=P3(a), B0=P3(b), A1=up(a,sh), B1=up(b,sh); quad(off(A0,1),off(B0,1),off(B1,1),off(A1,1)); quad(off(A0,-1),off(B0,-1),off(B1,-1),off(A1,-1)); quad(off(A1,1),off(B1,1),off(B1,-1),off(A1,-1)); } } /* one side: a plate of «Шир. борта» × «Борт» — two faces and the top, no extra lines */
   for(const [A,B] of G.rg){ const D=ldDrape(FS,[A,B]); if(D.length<2) continue; const a=D[0], b=D[D.length-1], ab=V3s(P3(b),P3(a)), n=V3n(V3a(a.n,b.n)), u=V3n(V3x(n,ab)), h=15, tw=15;
     const c=(q,s,z)=>[q.x+u[0]*s+n[0]*z,q.y+u[1]*s+n[1]*z,q.z+u[2]*s+n[2]*z], A0=c(a,-tw,0), A1=c(a,tw,0), B0=c(b,-tw,0), B1=c(b,tw,0), A2=c(a,-tw,h), A3=c(a,tw,h), B2=c(b,-tw,h), B3=c(b,tw,h);
-    quad(A0,B0,B1,A1); quad(A2,A3,B3,B2); quad(A0,A2,B2,B0); quad(A1,B1,B3,A3); } }
+    quad(A2,A3,B3,B2); quad(A0,A2,B2,B0); quad(A1,B1,B3,A3); } }
 function ldPanel(sel){ const G=ldGeom(sel); return `<div class="title">Лестница <b>${vFmt(vr(G.len/1000,2),2)} м</b></div>${ICOPY()}${IB('ldEd','pen','Правка линии (двойное касание)')}${IDEL()}<div class="fld inl"><label for="ldPW">Ширина</label><input class="inp xs" id="ldPW" inputmode="decimal" value="${r1(+sel.w||300)}"></div>${lvSel(sel)}`; }
 function lnSurf(){ if(isLnSk(planEd)){ lnCommit(); planEd=null; } setTool('select'); selId=null; open3D(); if(typeof v3==='undefined'||!v3||!v3.el||v3.el.hidden) return; primK='ext'; xSel=null; v3.sel=null; v3.vpOn=false; v3.act=null; if(selMode==='multi') msLeave(); setTool('hole'); holeType='prim'; PDS=null; selId=null; panelKey=''; syncPanel(); dockPanel(v3.el.querySelector('.v3w')); try{ v3.refresh(); }catch(_){} try{ v3.redraw(); }catch(_){} toastOff(); } /* 3D, «Экструд»: the next tap picks the face */
 function extFaceTris(VA,pl){ const W=pl.WP, out=[]; for(const t of VA.tri()){ if((t.iid||t.rid)!==pl.iid) continue; const [a,b,c]=t.v; let n=V3x(V3s(b,a),V3s(c,a)); const ln=Math.hypot(...n); if(ln<1e-9) continue; n=V3m(n,1/ln); if(Math.abs(V3d(n,W.n))<0.999) continue; if(Math.abs(V3d(V3s(a,W.P0),W.n))>3) continue; out.push(t.v); } return out; }
@@ -6399,7 +6398,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.15':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.16':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
