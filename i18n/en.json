@@ -5616,5 +5616,7 @@
 "вершин": "vertices",
 "Труба": "Chimney",
 "верш": "vert",
-"КГ": "KG"
+"КГ": "KG",
+"модуль входа не найден в сборке": "the sign-in module is missing in this build",
+"есть": "present"
 }
