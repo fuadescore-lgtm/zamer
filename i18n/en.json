@@ -5622,5 +5622,15 @@
 "Касание — весь блок линий; ещё касание — правка. Синие цифры — расстояния до стен": "Tap — the whole block of lines; tap again — edit. Blue numbers — distances to walls",
 "Редактировать: дорисовать и поправить (двойное касание)": "Edit: draw on and correct (double tap)",
 "Редактировать: дорисовать и поправить (двойное касание": "Edit: draw on and correct (double tap",
-"отрезка": "segments"
+"отрезка": "segments",
+"Рисовать на поверхности: стена, крыша, грань объекта — в": "Draw on a surface: wall, roof, object face — in",
+"Рисовать на поверхности: стена, крыша, грань объекта — в 3D": "Draw on a surface: wall, roof, object face — in 3D",
+"Нет замкнутого контура — замкните линии": "No closed contour — close the lines",
+"Нет замкнутого контура — замкните линии (✎)": "No closed contour — close the lines (✎)",
+"Коснитесь замкнутого контура": "Tap a closed contour",
+"Экструд: замкнутый контур": "Extrude: closed contour",
+"Экструд: замкнутый контур → объём": "Extrude: closed contour → volume",
+"Высота выдавливания": "Extrusion height",
+"На поверхности": "On surface",
+"Экструд": "Extrude"
 }
