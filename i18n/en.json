@@ -5618,5 +5618,9 @@
 "верш": "vert",
 "КГ": "KG",
 "модуль входа не найден в сборке": "the sign-in module is missing in this build",
-"есть": "present"
+"есть": "present",
+"Касание — весь блок линий; ещё касание — правка. Синие цифры — расстояния до стен": "Tap — the whole block of lines; tap again — edit. Blue numbers — distances to walls",
+"Редактировать: дорисовать и поправить (двойное касание)": "Edit: draw on and correct (double tap)",
+"Редактировать: дорисовать и поправить (двойное касание": "Edit: draw on and correct (double tap",
+"отрезка": "segments"
 }
