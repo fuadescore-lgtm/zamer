@@ -5632,5 +5632,7 @@
 "Экструд: замкнутый контур → объём": "Extrude: closed contour → volume",
 "Высота выдавливания": "Extrusion height",
 "На поверхности": "On surface",
-"Экструд": "Extrude"
+"Экструд": "Extrude",
+"Не соответствует: расстояние не": "Not valid: distance not",
+"Не соответствует: расстояние не 0": "Not valid: distance must not be 0"
 }
