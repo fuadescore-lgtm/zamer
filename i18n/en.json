@@ -5739,5 +5739,9 @@
 "Редактировать": "Edit",
 "Трасса PE": "PE route",
 "Группа ": "Group ",
-"не изменена": "unchanged"
+"не изменена": "unchanged",
+"Меньше минимальной длины стринга — подключить нельзя": "Fewer than the minimum string length — cannot be connected",
+"мод. — лишние, в расчёт не входят": "mod. — spare, not counted",
+"Не подключено": "Not connected",
+"не подкл": "not conn"
 }
