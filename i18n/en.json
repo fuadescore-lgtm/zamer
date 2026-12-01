@@ -5718,5 +5718,14 @@
 "Сеч.": "Sect.",
 "ВВГ": "VVG",
 "ж/з": "y/g",
-"ПВ": "PV"
+"ПВ": "PV",
+"Узел соединения: земли других групп приходят сюда и дальше идут одним выпуском": "Junction node: the other groups' earth comes here and goes on as one run",
+"Узел соединения: земли других групп идут сюда и дальше одним выпуском": "Junction node: the other groups' earth comes here and goes on as one run",
+"⏚ Узел соединения: земли других групп идут сюда и дальше одним выпуском": "⏚ Junction node: the other groups' earth comes here and goes on as one run",
+"Узел соединения снят — земли групп идут каждая своим путём": "Junction node removed — each group's earth goes its own way",
+"Узел соединения": "Junction node",
+"через узел от": "via the node from",
+"узел": "node",
+"Узел PE": "PE node",
+"⏚ узел PE": "⏚ PE node"
 }
