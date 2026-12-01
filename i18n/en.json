@@ -5754,5 +5754,18 @@
 "убран": "removed",
 "А — так не бывает, проверьте паспорт панели (обычно": "A — impossible, check the module datasheet (usually",
 "дополнительный болт корпуса: не меньше": "extra case bolt: not less than",
-"жилы и": "core and"
+"жилы и": "core and",
+"Не соответствует: максимальный предохранитель панели не может быть меньше": "Invalid: the module max series fuse cannot be less than",
+"А — смотрите паспорт панели (обычно": "A — see the module datasheet (usually",
+"В: нужен солнечный кабель": "V: use solar cable",
+"сечение задано вручную": "section set by hand",
+"марка задана вручную": "type set by hand",
+"ПуГВ рассчитан на": "ПуГВ is rated",
+"под провод": "for wire",
+"не войдёт": "will not fit",
+"поставьте": "use",
+"разъёмы": "connectors",
+"входа": "input",
+"Voc строки в мороз": "string Voc in frost",
+"входа PV инвертора": "inverter PV input"
 }
