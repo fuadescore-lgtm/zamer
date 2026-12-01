@@ -5743,5 +5743,9 @@
 "Меньше минимальной длины стринга — подключить нельзя": "Fewer than the minimum string length — cannot be connected",
 "мод. — лишние, в расчёт не входят": "mod. — spare, not counted",
 "Не подключено": "Not connected",
-"не подкл": "not conn"
+"не подкл": "not conn",
+"Цвет стринга": "String colour",
+"Авто (по": "Auto (by",
+"Не подкл.": "Not conn.",
+"мод. (не в расчёте)": "mod. (not counted)"
 }
