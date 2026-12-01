@@ -5747,5 +5747,9 @@
 "Цвет стринга": "String colour",
 "Авто (по": "Auto (by",
 "Не подкл.": "Not conn.",
-"мод. (не в расчёте)": "mod. (not counted)"
+"мод. (не в расчёте)": "mod. (not counted)",
+"два кабеля одной трассой — в смете оба": "two cables along one route — both in the estimate",
+"Оставлен": "Kept",
+"Только": "Only",
+"убран": "removed"
 }
