@@ -5751,5 +5751,8 @@
 "два кабеля одной трассой — в смете оба": "two cables along one route — both in the estimate",
 "Оставлен": "Kept",
 "Только": "Only",
-"убран": "removed"
+"убран": "removed",
+"А — так не бывает, проверьте паспорт панели (обычно": "A — impossible, check the module datasheet (usually",
+"дополнительный болт корпуса: не меньше": "extra case bolt: not less than",
+"жилы и": "core and"
 }
