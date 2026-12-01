@@ -4996,6 +4996,7 @@ function selTap(sx,sy){ if(linkPick){ const w=toW(sx,sy); for(const r of doc.ite
  { const B=blkOf(), h0=B&&!blkMk&&selMode==='pick'&&blkPre===B.blk?hit(sx,sy):null; if(h0&&h0.blk===B.blk){ blkStart(false); return; } } /* a tap on the selected block: its block panel */
  const now=Date.now(), same=CYC&&Math.hypot(sx-CYC.x,sy-CYC.y)<16;
   if(same&&now-CYC.t<380&&selId){ clearTimeout(CYCt); CYC=null; { const cur=doc.items.find(q=>q.id===selId); if(cur&&cur.lnG&&cur.g&&!planEd){ lnOpenGrp(cur); return; } if(cur&&isPrim(cur)&&cur.k==='ext'&&!planEd&&!mvB){ extEdit(cur,doc.curLv); return; } if(cur&&cur.t==='ladder'&&!planEd){ ldSketch(cur); return; } if(cur&&cur.t==='gsm'&&!planEd){ gsmEdit(cur); return; } } enterDetail(); return; } /* double tap on a block of lines — edit it */
+  if(!vHidPK('pe')&&!mechOn){ let jk=null, bd=8; try{ for(const o of pePaths(Math.max(40,7/view.scale))){ if(!o.jump||!o.jk||o.li!==doc.curLv) continue; for(let i=0;i<o.P.length-1;i++){ const d=segDist(sx,sy,toS({x:o.P[i][0],y:o.P[i][1]}),toS({x:o.P[i+1][0],y:o.P[i+1][1]})); if(d<bd){ bd=d; jk=o.jk; } } } }catch(_){} if(jk){ pejOpen(jk); return; } } /* a PE jumper on the plan: opens in «Стринги», to be edited */
   const L=hitAll(sx,sy), H0=hitAll.last||[]; /* apply() перерисовывает — hitAll.last может смениться */
   const apply=h=>{ if(mechOn&&h&&h.t!=='solar'){ h=null; } if(mechOn&&!h&&typeof rfOff==='function') rfOff(); /* «Механика»: стены и крыша не выбираются — касание по ним, как по пустому месту, снимает выбор */ if(copyHi&&!(h&&copyHi.has(h.id))) copyHi=null; selId=h?h.id:null; moveSel.clear(); if(h&&h.blk) moveSel=new Set(grpItems(h).map(i=>i.id)); selJoint=null; detailSel=null; if(!h||!h.g||h.g!==editGrp) editGrp=null; if(!h||h.id!==editLine) editLine=null; panelKey=''; syncPanel(); redraw(); };
   const i=same&&selId?L.findIndex(o=>o.id===selId):-1;
@@ -6479,7 +6480,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.22':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.23':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -12631,7 +12632,7 @@ function swAutoAll(){ const r=swAuto(); if(r.err){ swMsg(r.err); return; } swPus
   /* a string made of the same modules keeps its old direction: its «+» / «−», ⏚ and the cables bound to them stay where they were */
   { const ck=s=>(s.c||[]).map(c=>c.join(',')).sort().join(';'), M=new Map((O&&O.str||[]).map(s=>[ck(s),s.c])); for(const s of L.str){ const oc=M.get(ck(s)); if(oc) s.c=JSON.parse(JSON.stringify(oc)); } }
   const sk=D=>JSON.stringify((D&&D.str||[]).map(s=>(s.c||[]).map(c=>c.join(',')).sort().join(';')).sort()), same=sk(O)===sk(L);
-  for(const f of same?['peX','peL','peG','peAt','peNo','peC','peXJ','peNode']:['peX','peC','peXJ']) if(O&&O[f]!=null) L[f]=JSON.parse(JSON.stringify(O[f]));
+  for(const f of same?['peX','peL','peG','peAt','peNo','peC','peXJ','peNode','peNodeX']:['peX','peC','peXJ']) if(O&&O[f]!=null) L[f]=JSON.parse(JSON.stringify(O[f]));
   if(!same&&L.peC) L.peC=L.peC.filter(c=>/^X:/.test(c.a)&&/^X:/.test(c.b)); if(!same&&L.peXJ) L.peXJ=L.peXJ.filter(c=>/^X:/.test(c.a)&&/^X:/.test(c.b));
   if(!L.dev&&O&&Array.isArray(O.dev)) L.dev=O.dev.slice(0,L.N); /* inverters on the plan stay bound to their slots */
   SW.D=L; SW.act=null; SW.pend=[]; swRefresh(); let lost=0;
@@ -12902,7 +12903,7 @@ function swJSel(h){ SW.cn=null; SW.csel=null; SW.psel=null; SW.tsel=null; SW.jse
 /* cables on the roof plan of the window (main cables, string routes): tap — its panel with «Удалить» */
 function swCabHit(p,rad){ let best=null, bd=rad||10; for(const Lv of doc.levels) for(const it of Lv.items){ if(it.t!=='cab'||!it.pts||it.pts.length<2) continue; for(let i=0;i<it.pts.length-1;i++){ const d=segDistW(p,swW2S(it.pts[i]),swW2S(it.pts[i+1])); if(d<bd){ bd=d; best=it; } } } return best; }
 function swCSel(it){ SW.cn=null; SW.jsel=null; SW.psel=null; SW.tsel=null; SW.csel={it}; swCnUI(); swDraw(); }
-function swJDel(j){ const D=SW.D; swPush(); if(j.kind==='x') D.peXJ=(D.peXJ||[]).filter(x=>x.id!==j.id); else if(j.kind==='user') D.peC=(D.peC||[]).filter(c=>c.id!==j.id); else if(j.kind==='auto') D.peNo=[...new Set([...(D.peNo||[]),j.no])];
+function swJDel(j){ const D=SW.D; swPush(); if(j.kind==='x'&&/^node:/.test(j.id||'')) D.peNodeX=[...new Set([...(D.peNodeX||[]),j.id.slice(5)])]; /* off the node: this group's PE goes its own way again */ else if(j.kind==='x') D.peXJ=(D.peXJ||[]).filter(x=>x.id!==j.id); else if(j.kind==='user') D.peC=(D.peC||[]).filter(c=>c.id!==j.id); else if(j.kind==='auto') D.peNo=[...new Set([...(D.peNo||[]),j.no])];
   if(j.tail) anEdit(()=>{ for(const Lv of doc.levels){ const i=Lv.items.indexOf(j.tail); if(i>=0) Lv.items.splice(i,1); } },null); SW.jsel=null; swPeApply(j.kind==='x'?'Перемычка PE убрана — заземление группы снова идёт вдоль её кабеля':'Перемычка PE убрана — группа без перемычки заземлится своим проводом вдоль своего кабеля'); }
 function swPeKeyOf(t){ try{ const g=peGroups().find(q=>q.type==='str'&&(q.main&&q.main.id===t.gid||(q.jumps||[]).some(j=>j.a&&j.a.gid===t.gid))); return g?g.key:null; }catch(_){ return null; } }
 function swCnUI(){ const host=SW.el&&SW.el.querySelector('.swcv'); if(!host) return; let b=host.querySelector('.swcn'); const J=SW.jsel; if(!SW.cn&&!J&&!SW.csel&&!SW.psel&&!SW.tsel){ if(b) b.remove(); return; }
@@ -12912,7 +12913,7 @@ function swCnUI(){ const host=SW.el&&SW.el.querySelector('.swcv'); if(!host) ret
       if(!key) return; anEdit(()=>{ const c=peCfg(), o=c.g[key]||(c.g[key]={}); if(t.dataset.cnbr!=null) o.brand=t.value; else if(t.dataset.cns!=null){ if(t.value) o.S=+t.value; else delete o.S; } peGC=null; },''); swCnUI(); swRender(); });
     b.addEventListener('click',e=>{ const q=e.target.closest('[data-cn]'); if(!q) return; const k=q.dataset.cn, C=SW.cn, Js=SW.jsel;
       if(SW.tsel&&!C&&!Js&&!SW.csel&&!SW.psel){ const t=SW.tsel; SW.tsel=null; swCnUI(); if(k==='tdraw'){ swTlStart(t.si,t.pol); return; } /* the string's own cable: taps — route points, the last tap — on the main cable */ if(k==='tswap'){ swSwap(t.si); return; } if(k==='treset'){ swTmReset(t); return; } swDraw(); return; }
-      if(SW.psel&&!C&&!Js&&!SW.csel){ const t=SW.psel; if(k==='pnode'){ const D=SW.D, was=D.peNode&&(D.peNode===t.tk); swPush(); if(was) delete D.peNode; else D.peNode=swPeStable(t); SW.psel=null; swCnUI(); swPeApply(was?'Узел соединения снят — земли групп идут каждая своим путём':'⏚ Узел соединения: земли других групп идут сюда и дальше одним выпуском'); return; }
+      if(SW.psel&&!C&&!Js&&!SW.csel){ const t=SW.psel; if(k==='pnode'){ const D=SW.D, was=D.peNode&&(D.peNode===t.tk); swPush(); if(was) delete D.peNode; else { D.peNode=swPeStable(t); delete D.peNodeX; } SW.psel=null; swCnUI(); swPeApply(was?'Узел соединения снят — земли групп идут каждая своим путём':'⏚ Узел соединения: земли других групп идут сюда и дальше одним выпуском'); return; }
         if(k==='padd'){ SW.psel=null; swCnUI(); swDraw(); return; } if(k==='preset'){ SW.psel=null; swCnUI(); swPeReset(t); return; } if(k==='pdel'){ SW.psel=null; swCnUI(); swPeDel(t); return; } SW.psel=null; swCnUI(); swDraw(); return; }
       if(k==='back'&&C){ if(C.fin) C.fin=null; else C.pts.pop(); swCnUI(); swDraw(); return; }
       if(k==='main'){ swCnMain(); return; }
@@ -14787,14 +14788,22 @@ function peSlice(S,R,p,keepStart){ const g=q=>Array.isArray(q)?q:[q.x,q.y,0], P=
   const A=S[bi], B=S[bi+1]; if(!A||!B) return S; const m=Array.isArray(A)?A.map((v,k)=>v+(B[k]-v)*bt):{x:A.x+(B.x-A.x)*bt,y:A.y+(B.y-A.y)*bt}; return keepStart?[...S.slice(0,bi+1),m]:[m,...S.slice(bi+1)]; }
 /* PE jumpers drawn between groups with different main cables (Strings → «Соединение» from ⏚ to ⏚): the group the jumper starts from
    has no PE of its own along its main cable — its frames join the PE of the other group (which goes on to the equipment) */
+/* the PE of a group joining the node: along its own (drawn) main cable — beside it, like its trunk — to the point nearest the node, then to the node */
+function peNodeRoute(it,a,b){ const li=doc.levels.findIndex(L=>L.items.includes(it)); if(li<0) return null; const Q=onLv(li,()=>cabPath(it,li)); if(!Q||Q.length<2) return null;
+  const VN=cabSideN(Q), R=onLv(li,()=>cabR(it,li)), pair=!isTail(it)&&!HCAB[R.kind]&&R.kind!=='ac', off=pair?-(R.r*1.25+R.r+6+12):(R.r+6+12), rc=new Map();
+  let sh=Q.map((q,i)=>{ const d=[VN[i][0]*off,VN[i][1]*off]; return [q[0]+d[0],q[1]+d[1],q[2]+roofLift(q,d,rc)]; });
+  const d2=(q,p)=>Math.hypot(q[0]-p.x,q[1]-p.y); if(d2(sh[sh.length-1],a)<d2(sh[0],a)) sh=sh.reverse();
+  let bi=0, bt=0, bd=1e18; for(let i=0;i<sh.length-1;i++){ const A=sh[i], B=sh[i+1], ux=B[0]-A[0], uy=B[1]-A[1], L2=ux*ux+uy*uy, t=L2>0?Math.max(0,Math.min(1,((b.x-A[0])*ux+(b.y-A[1])*uy)/L2)):0, d=Math.hypot(b.x-A[0]-ux*t,b.y-A[1]-uy*t); if(d<bd){ bd=d; bi=i; bt=t; } }
+  const A=sh[bi], B=sh[bi+1], E=[A[0]+(B[0]-A[0])*bt,A[1]+(B[1]-A[1])*bt,A[2]+(B[2]-A[2])*bt], out=sh.slice(0,bi+1).concat([E]);
+  if(d2(out[0],a)>60) out.unshift([a.x,a.y,out[0][2]]); if(Math.hypot(E[0]-b.x,E[1]-b.y)>5) out.push([b.x,b.y,E[2]]); return out; }
 function peXMerge(out,P,kk,e2){ const L=vedCfg().lay, XJ=((L&&L.peXJ)||[]).slice();
   /* «Узел соединения»: the other groups join it by themselves (unless their ⏚ is off or they have their own jumper) */ const nd=L&&L.peNode?P.find(q=>q.tk===L.peNode):null;
   if(nd&&nd.gid&&nd.gid!=='-'){ let HM=null; try{ HM=strHouseMap(); }catch(_){} const hOf=q=>HM&&q&&q.arr!=null?(HM.h.get(q.arr)||0):0, h0=hOf(nd), own=new Set(XJ.map(x=>{ const a=P.find(q=>q.tk===x.a); return a&&a.gid; }));
-    for(const g of out){ if(g.type!=='str'||!g.on||!g.main||g.main.id===nd.gid||own.has(g.main.id)) continue; const m=P.find(q=>q.gid===g.main.id&&q.root)||P.find(q=>q.gid===g.main.id&&q.kind==='main'); if(!m) continue; /* every group joins (a separate roof: take ⏚ off its trace and draw its PE by hand) */ XJ.push({id:'node:'+g.main.id,a:m.tk,b:nd.tk,mid:null,node:true}); } }
+    for(const g of out){ if(g.type!=='str'||!g.on||!g.main||g.main.id===nd.gid||own.has(g.main.id)||(L.peNodeX||[]).includes(g.main.id)) continue; const m=P.find(q=>q.gid===g.main.id&&q.root)||P.find(q=>q.gid===g.main.id&&q.kind==='main'); if(!m) continue; /* every group joins (a separate roof: take ⏚ off its trace and draw its PE by hand) */ XJ.push({id:'node:'+g.main.id,a:m.tk,b:nd.tk,mid:null,node:true}); } }
   if(!XJ.length) return; const gOf=gid=>out.find(g=>g.type==='str'&&g.main&&g.main.id===gid);
   const R=[]; for(const x of XJ){ const a=P.find(q=>q.tk===x.a), b=P.find(q=>q.tk===x.b); if(!a||!b||a.gid===b.gid||b.gid==='-') continue; R.push({x,a,b}); }
   const to=new Map(R.map(r=>[r.a.gid,r])), fin=gid=>{ let g=gid, n=0; while(to.has(g)&&n++<50) g=to.get(g).b.gid; return to.has(g)?null:g; };
-  for(const r of R){ const gs=r.a.gid==='-'?{lab:(r.a.strs||[r.a.si]).map(si=>'С'+(si+1)).join(', ')+' → ',jumps:[],strings:(r.a.strs||[r.a.si]).slice()}:gOf(r.a.gid), F=fin(r.a.gid), gt=F&&gOf(F); if(!gs||!gt||gs===gt) continue; /* a group without a main cable yet: only its jumper */ let P3=null; try{ P3=peDrape(r.a,r.b,r.x.mid); }catch(_){} const len=P3?pathLen(P3):Math.hypot(r.a.x-r.b.x,r.a.y-r.b.y);
+  for(const r of R){ const gs=r.a.gid==='-'?{lab:(r.a.strs||[r.a.si]).map(si=>'С'+(si+1)).join(', ')+' → ',jumps:[],strings:(r.a.strs||[r.a.si]).slice()}:gOf(r.a.gid), F=fin(r.a.gid), gt=F&&gOf(F); if(!gs||!gt||gs===gt) continue; /* a group without a main cable yet: only its jumper */ let P3=null; if(r.x.node&&gs.main){ try{ P3=peNodeRoute(gs.main,r.a,r.b); }catch(_){ P3=null; } } if(!P3) try{ P3=peDrape(r.a,r.b,r.x.mid); }catch(_){} const len=P3?pathLen(P3):Math.hypot(r.a.x-r.b.x,r.a.y-r.b.y);
     const jl=(gs.jumps||[]).reduce((s2,q)=>s2+q.len,0); gt.jumps=(gt.jumps||[]).concat(gs.jumps||[],[{a:r.a,b:r.b,len,P:P3,man:false,kind:'x',id:r.x.id,mid:r.x.mid||null,from:gs.lab.split(' → ')[0]}]); gt.strings=gt.strings.concat(gs.strings);
     gt.Lr+=(len+jl)/1000; gt.len+=(len+jl)/1000*kk+e2*(1+(gs.jumps||[]).length); gt.lab+=(r.x.node?' · через узел от ':' · перемычка от ')+gs.lab.split(' → ')[0]; gt.xFrom=(gt.xFrom||[]).concat([gs.lab.split(' → ')[0]]); gt.node=gt.node||!!r.x.node; const i=out.indexOf(gs); if(i>=0) out.splice(i,1); }
   /* after the node the PE carries several groups: its section by the sum (1,25 × ΣIsc of their strings, at least the largest of theirs) */
