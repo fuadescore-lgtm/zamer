@@ -5729,5 +5729,13 @@
 "Узел PE": "PE node",
 "⏚ узел PE": "⏚ PE node",
 "ПВ3 ж/з": "PV3 y/g",
-"ВВГнг": "VVGng"
+"ВВГнг": "VVGng",
+"Редактировать трассу этой перемычки": "Edit this jumper's route",
+"Вернуть вдоль трассы кабеля": "Back along the cable route",
+"Редактировать трассу этого": "Edit the route of this",
+"Редактировать трассу этого PE": "Edit the route of this PE",
+"незамкнутая линия": "an open line",
+"PE — незамкнутая линия": "PE — an open line",
+"Редактировать": "Edit",
+"Трасса PE": "PE route"
 }
