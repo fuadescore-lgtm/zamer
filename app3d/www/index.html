@@ -6479,7 +6479,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.19':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.20':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -12448,11 +12448,12 @@ function strMap(){ const v=doc.settings&&doc.settings.ved, L=v&&v.lay; if(!L) re
 function strTouch(){ const L=vedCfg().lay; if(L) L._n=(L._n||0)+1; strMapC=null; }
 // цвет панели на плане / в 3D: null — обычный
 function solarCellCol(it,i,j){ if(strUI&&strUI.mode==='pl'){ const pl=strUI.pk&&strUI.pk.get(it.id); if(!pl) return null; const on=!strUI.hl||strUI.hl===pl.key, off=strUI.off&&strUI.off.has(pl.key); return {c:off?'#adb5bd':pl.col,a:on?(strUI.hl?1:0.85):0.25,hl:strUI.hl===pl.key}; }
-  const v=doc.settings&&doc.settings.ved; if(!v||!v.lay||v.sview===false) return null; const M=strMap(); if(!M||!M.arr.has(it.id)) return null; const q=M.m.get(it.id+':'+i+':'+j); if(!q) return {c:'#9aa0a6',a:0.9,g:true}; if(strUI&&strUI.ms&&strUI.ms.length){ const on=strUI.ms.some(c=>c[0]===it.id&&c[1]===i&&c[2]===j); if(!on) return {c:strColL(q.s),a:0.28,s:q.s,p:q.p}; } const sg=v.lay.str[q.s], hatch=!!(sg&&strInvDevs()&&!(v.lay.dev&&v.lay.dev[sg.inv||0])); return {c:strColL(q.s),a:0.9,s:q.s,p:q.p,hatch}; }
+  const v=doc.settings&&doc.settings.ved; if(!v||!v.lay||v.sview===false) return null; const M=strMap(); if(!M||!M.arr.has(it.id)) return null; const q=M.m.get(it.id+':'+i+':'+j); if(!q) return {c:'#9aa0a6',a:0.9,g:true}; if(strUI&&strUI.ms&&strUI.ms.length){ const on=strUI.ms.some(c=>c[0]===it.id&&c[1]===i&&c[2]===j); if(!on) return {c:strColL(q.s),a:0.28,s:q.s,p:q.p}; } const sg=v.lay.str[q.s]; if(sg&&!(v.lay.dev&&v.lay.dev[sg.inv||0])&&strInvDevs()&&!(strAutoT>Date.now()-1500)){ strAutoT=Date.now(); try{ strCheck(); }catch(_){} } /* bind to the inverter the cables lead to */ const hatch=!!(sg&&strInvDevs()&&!(v.lay.dev&&v.lay.dev[sg.inv||0])); return {c:strColL(q.s),a:0.9,s:q.s,p:q.p,hatch}; }
 // активные панели массива (для генерации, веса, ведомости): серые не считаются; массив не из раскладки — все
 function solActSet(it){ const v=doc.settings&&doc.settings.ved; if(!v||!v.lay) return null; const M=strMap(); if(!M||!M.arr.has(it.id)) return null; const o=new Set(); for(const s of v.lay.str) for(const q of s.c) if(q[0]===it.id) o.add(q[1]+','+q[2]); return o; }
 function solarActive(it,S){ const n=S.nx*S.ny-(it.hid||[]).filter(k=>{ const [i,j]=k.split(',').map(Number); return i<S.nx&&j<S.ny; }).length; const v=doc.settings&&doc.settings.ved; if(!v||!v.lay) return n; const M=strMap(); if(!M||!M.arr.has(it.id)) return n; let c=0; for(const s of v.lay.str) for(const q of s.c) if(q[0]===it.id&&q[1]<S.nx&&q[2]<S.ny) c++; return c; }
 // проверка раскладки (и после ручной правки): по каждой строке, входу, инвертору
+let strAutoT=0; /* hatched panels = strings not bound to an inverter on the plan */
 function strCheck(){ const v=vedCfg(), L=v.lay; if(!L) return null; const AR=vedArrays(), PL=strPlanes(AR), byKey=new Map(), cellPl=new Map(); for(const pl of PL){ byKey.set(pl.key,pl); for(const c of pl.cells) cellPl.set(c.k,pl); }
   const I=strInvSpec(invDevModel()||(L.inv&&L.inv!=='auto'?L.inv:''))||strInvSpec(VINV[0].n), P=AR.length?AR[0].P:null, T=strTemps(), out={I,N:Math.max(1,...(L.str||[]).filter(s0=>s0.c&&s0.c.length).map(s0=>(s0.inv||0)+1)) /* inverters that really have strings — an empty slot is not an inverter on the object */,T,rows:[],msg:[],lvl:0,PL,stale:L.sig!==strSig(PL)}; if(!P) return out;
   const bad=(lv,t)=>{ out.msg.push([lv,t]); out.lvl=Math.max(out.lvl,lv); };
@@ -12480,7 +12481,7 @@ function strCheck(){ const v=vedCfg(), L=v.lay; if(!L) return null; const AR=ved
   /* группы: инвертор ↔ панели; подключение кабелями */ const B=strBind(), HM=strHouseMap(), hasInv=strInvDevs(); out.G=[]; let stale=false;
   for(let n=0;n<out.N;n++){ const S=L.str.filter(s=>(s.inv||0)===n), ids=new Set(S.flatMap(s=>s.c.map(c=>c[0]))), hs=[...new Set([...ids].map(id=>HM.h.get(id)||0))].sort((a,b)=>a-b), dev=L.dev?L.dev[n]||null:null, RS=[...ids].map(id=>B.a2s&&B.a2s.get(id)?B.a2s.get(id):new Set(B.a2d.has(id)?[B.a2d.get(id)]:[])).filter(r=>r.size), inter=RS.length?[...RS[0]].filter(d=>RS.every(r=>r.has(d))):[], now=dev&&inter.includes(dev)?dev:inter.length===1?inter[0]:null; /* a DC box may feed several inverters: the group is fine if every array reaches its inverter */
     out.G.push({n,dev,now,hs,kw:kw[n]||0,ns:S.filter(s=>s.c.length).length,col:strGCol(n)}); const gn='Г'+(n+1);
-    if(RS.length&&!inter.length) bad(2,gn+': панели группы подключены к разным инверторам — нажмите «Подобрать»'); else if(now!==dev&&(now||dev)) stale=true;
+    if(RS.length&&!inter.length) bad(2,gn+': панели группы подключены к разным инверторам — нажмите «Подобрать»'); else if(!dev&&now){ (L.dev||(L.dev=[]))[n]=now; out.G[out.G.length-1].dev=now; } /* cables lead to one inverter — take it (no «Подобрать» needed) */ else if(now!==dev&&(now||dev)) stale=true;
     else if(!dev&&hasInv&&S.length) bad(1,gn+': не подключена к инвертору — протяните кабель от панелей группы к инвертору (через DC-бокс)');
     for(let i=0;i<hs.length;i++) for(let j=i+1;j<hs.length;j++) if(!strNearH(hs[i],hs[j])) bad(1,gn+': дома '+(hs[i]+1)+' и '+(hs[j]+1)+' далеко (> '+STR_HMAX/1000+' м) — потери в кабеле; лучше свой инвертор'); }
   if(stale) bad(1,'Подключение кабелей к инверторам изменилось — нажмите «Подобрать»');
