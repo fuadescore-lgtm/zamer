@@ -5767,5 +5767,10 @@
 "разъёмы": "connectors",
 "входа": "input",
 "Voc строки в мороз": "string Voc in frost",
-"входа PV инвертора": "inverter PV input"
+"входа PV инвертора": "inverter PV input",
+"Уже есть на объекте: в ведомость не входит": "Already on site: not in the bill of materials",
+"Опора / кронштейн лестницы, шаг": "Ladder support / bracket, pitch",
+"Лестница кабельная шириной": "Cable ladder, width",
+"Существующая (не в смете": "Existing (not in the estimate",
+"по чертежу": "as drawn"
 }
