@@ -5797,5 +5797,19 @@
 "занято": "used",
 "Архив": "Archive",
 "МБ из": "MB of",
-"МБ": "MB"
+"МБ": "MB",
+"Кабели, щиты, автоматы": "Cables, boards, breakers",
+"Генерация по месяцам": "Monthly generation",
+"корпус, подключение": "case, connection",
+"Добавить инвертор": "Add inverter",
+"Состав и проверка": "Contents and check",
+"Автоматы и защита": "Breakers and protection",
+"Корпус и место": "Case and place",
+"Замечаний нет": "No remarks",
+"Остальное": "The rest",
+"автоматы": "breakers",
+"защита": "protection",
+"Защита": "Protection",
+"Состав": "Contents",
+"Сущ": "Exist"
 }
