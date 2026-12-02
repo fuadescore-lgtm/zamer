@@ -6468,7 +6468,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.39':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.40':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -13690,7 +13690,7 @@ function strUndo(){ if(!strUI||!strUI.U||!strUI.U.length) return false; const e=
 function strData(){ const v=vedCfg(); try{ if(v.lay) return strCheck(); const R=strRun(); if(!R||!R.best) return null; const sv=v.lay; v.lay=strLayout(R,R.P); v.lay.inv=R.I.id; strMapC=null; let c=null; try{ c=strCheck(); }finally{ v.lay=sv; strMapC=null; } if(c) c.tmp=true; return c; }catch(e){ console.warn(e); return null; } }
 function strReportSecs(SC){ const v=vedCfg(), out=[]; if(!SC) return out; const I=SC.I, AR=vedArrays(), P=AR[0]&&AR[0].P, B=strBat(I);
   const eq=[]; if(P) eq.push(['Солнечная панель',P.n,SC.act,P.ds||'—']); eq.push(['Инвертор',I.n+(I.cat?'':' (типовой)'),SC.N,I.ds||'—']); if(B) eq.push(['АКБ',B.B.b+' '+B.B.m,B.n,B.B.ds||'—']);
-  { /* the rest of the equipment placed in the project */ const DV=doc.levels.flatMap(L=>L.items.filter(i=>i.t==='dev'&&!HDEV[i.k])), cnt=k=>DV.filter(i=>i.k===k).length;
+  { /* the rest of the equipment placed in the project */ const DV=doc.levels.flatMap(L=>L.items.filter(i=>i.t==='dev'&&!HDEV[i.k]&&(!i.ex||Object.values(i.exA||{}).some(v=>v===false)))), cnt=k=>DV.filter(i=>i.k===k).length; /* existing devices — only when something new goes into them */
     if(!B&&cnt('bat')){ const bm=DV.filter(i=>i.k==='bat').map(i=>catBat(i.m||v.cb)).find(x=>x); eq.push(['АКБ',bm?bm.b+' '+bm.m:'модель не выбрана — выберите в меню АКБ',DV.filter(i=>i.k==='bat').reduce((a,i)=>a+Math.max(1,+i.n||0),0),bm&&bm.ds||'—']); }
     if(cnt('dcb')) eq.push(['DC-бокс (щит DC)','корпус IP65 с аппаратами — лист «DC-бокс»',cnt('dcb'),'—']);
     if(cnt('pnl')) eq.push(['Электрощит (доработка)','аппараты — лист «Электрощит»',cnt('pnl'),'—']); }
@@ -15008,7 +15008,7 @@ function peMesh(M){ const col=rgbOf('#94d82d'), r=12, c0=M.cur, l0=M.curLi; for(
 const EXCOL={inv:'#ffffff',dcb:'#ffa94d',pnl:'#ffc9c9',bat:'#99e9f2'}, EXCOL2={inv:'#868e96',dcb:'#e8590c',pnl:'#c92a2a',bat:'#1098ad'};
 /* apparatus code of a row / BOM line: «QS1» → «QS»; panel lines by their name */
 const exCode=(app,dev)=>dev&&dev.k==='dcb'?String(app||'').replace(/[\d.…]+$/,''):String(app||''); /* DC-box: «QS1» → «QS» (same kind of apparatus in every group); panel: QF1/QF2/QF3/QS4 as they are */
-function exDefault(dev,code){ if(!dev||!dev.ex) return false; if(dev.k==='pnl') return code==='QF1'; return true; }
+function exDefault(dev,code){ if(!dev||!dev.ex) return false; return true; } /* «Существующий»: the whole device and all its apparatus are out of the estimate; a new one inside — «НОВ.» in «Анализ» */
 function exApp(dev,code){ if(!dev||!dev.ex) return false; const A=dev.exA||{}; return code in A?!!A[code]:exDefault(dev,code); }
 function exPnlCode(nm){ return /QF1|ввод/i.test(nm)?'QF1':/QF2|GRID/.test(nm)?'QF2':/QF3|LOAD/.test(nm)?'QF3':/QS4|байпас/i.test(nm)?'QS4':/Перемычк/.test(nm)?'JMP':/УЗО/.test(nm)?'RCD':/УЗИП AC/.test(nm)?'FV':/УЗИП DC/.test(nm)?'FVDC':/QF5|АКБ/.test(nm)?'QF5':'?'; }
 function exDcbCode(nm){ return /Корпус/.test(nm)?'BOX':/разъедин/i.test(nm)?'QS':/Предохран|Держатель/.test(nm)?'FU':/УЗИП/.test(nm)?'FV':/ввод/i.test(nm)?'GL':'?'; }
