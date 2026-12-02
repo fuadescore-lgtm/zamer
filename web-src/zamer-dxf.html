@@ -6429,7 +6429,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.35':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.36':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -15020,7 +15020,7 @@ function dcbSpec(dev,pre){ const o={groups:[],items:[],msg:[],lvl:0}, bad=(l,t)=
     if(qsI<1.25*It) bad(2,g.nm+': '+(qfT?'DC-автомат ':'разъединитель ')+qsI+' А < 1,25 × '+vr(It,1)+' А');
     if(qsU<g.Voc) bad(2,g.nm+': '+(qfT?'DC-автомат ':'разъединитель ')+qsU+' В < Voc строки в мороз '+Math.round(g.Voc)+' В');
     if(spU<g.Voc) bad(2,g.nm+': УЗИП '+spU+' В < Voc '+Math.round(g.Voc)+' В');
-    if(fuOn&&mf<g.Isc*1.25) bad(1,g.nm+': «Макс. FU панели» '+mf+' А меньше 1,25 × Isc '+vr(1.25*g.Isc,1)+' А — так не бывает, проверьте паспорт панели (обычно 20–30 А)'); else if(fuOn&&(fuI<1.5*g.Isc||fuI>Math.min(2.4*g.Isc,mf))) bad(1,g.nm+': предохранитель '+fuI+' А вне 1,5…2,4 × Isc ('+vr(1.5*g.Isc,1)+'…'+vr(Math.min(2.4*g.Isc,mf),1)+' А, не выше '+mf+' А по паспорту панели)');
+    if(fuOn&&mf<g.Isc*1.25) bad(1,g.nm+': «Макс. FU панели» '+mf+' А меньше 1,25 × Isc = '+String(vr(1.25*g.Isc,1)).replace('.',',')+' А — так не бывает, проверьте паспорт панели (обычно 20–30 А)'); else if(fuOn&&(fuI<1.5*g.Isc||fuI>Math.min(2.4*g.Isc,mf))) bad(1,g.nm+': предохранитель '+fuI+' А вне 1,5…2,4 × Isc ('+vr(1.5*g.Isc,1)+'…'+vr(Math.min(2.4*g.Isc,mf),1)+' А, не выше '+mf+' А по паспорту панели)');
     if(n>=3&&!fuOn) bad(2,g.nm+': '+n+' строки параллельно — нужны предохранители'); }
   const box=+dev.box>0?+dev.box:(DCB_BOX.find(x=>x>=mods)||48);
   const agg=(nm,type,q)=>{ const e=o.items.find(i=>i.nm===nm&&i.type===type); if(e) e.q+=q; else o.items.push({nm,type,q}); };
