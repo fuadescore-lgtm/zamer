@@ -5844,5 +5844,8 @@
 "От стены": "From wall",
 "сцена": "scene",
 "Плоск": "Planes",
-"ВИД": "VIEW"
+"ВИД": "VIEW",
+"м — панели не смонтировать; ведите трассу между массивами или по краю": "m — the panels cannot be mounted; route it between arrays or along the edge",
+"проходит под панелями": "runs under the panels",
+"Кабельная лестница": "Cable ladder"
 }
