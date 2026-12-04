@@ -4408,8 +4408,8 @@ function copyObj(){
   let x0=Infinity,x1=-Infinity; for(const q of pr){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);}
   if(items.some(i=>i.t==='text')) x1=Math.max(x1,x0+1000);
   if(!isFinite(x0)||!isFinite(x1)){ x0=0; x1=1000; } const gr=doc.settings.grid||10, dx=Math.ceil(((x1-x0)+300)/gr)*gr; pushUndo();
-  const gmap={}, made=[]; let first=null;
-  for(const it of items){ const c=JSON.parse(JSON.stringify(it)); c.id=uid(); if(c.g) c.g=gmap[c.g]||(gmap[c.g]=uid());
+  const gmap={}, bmap={}, made=[]; let first=null;
+  for(const it of items){ const c=JSON.parse(JSON.stringify(it)); c.id=uid(); if(c.g) c.g=gmap[c.g]||(gmap[c.g]=uid()); blkRemap(c,bmap); /* a copy of a block is a new block */
     for(const k of ['a','b','p','c']) if(c[k]) c[k]={x:r3(c[k].x+dx),y:c[k].y};
     if(Array.isArray(c.pts)) c.pts=c.pts.map(q=>({x:r3(q.x+dx),y:q.y})); ldXf(c,q=>({x:q.x+dx,y:q.y}));
     if(c.t==='roof'){ c.src='manual'; delete c.seed; delete c.wk; delete c.pk; delete c.nj; }
@@ -4516,8 +4516,8 @@ function drawTempDims0(){ if(blkMk&&tool==='select') return;
     { ctx.save(); ctx.strokeStyle=t.m===2?'#2f9e44':TC; ctx.lineWidth=3; ctx.lineCap='round'; const k=11; line({x:A.x-uB.y*k,y:A.y+uB.x*k},{x:A.x+uB.y*k,y:A.y-uB.x*k}); ctx.restore(); } /* tick: where it starts on the object — face, centre or outer face */
     if(!GH){ ctx.save(); ctx.fillStyle=t.m===2?'#2f9e44':t.m===1?(SELB||C.sel):C.surface; ctx.strokeStyle=t.m===2?'#2f9e44':TC; ctx.lineWidth=1.5; ctx.fillRect(NA.x-4.5,NA.y-4.5,9,9); ctx.strokeRect(NA.x-4.5,NA.y-4.5,9,9); ctx.restore(); }
     if(!GH) tdHits.push({kind:'far',dir:t.dir,x:B.x,y:B.y,man:t.man},{kind:'near',dir:t.dir,x:NA.x,y:NA.y});
-    if(Math.hypot(B.x-A.x,B.y-A.y)<14) continue;
-    const wm={x:(t.A.x+t.B.x)/2+(hz?0:-12/view.scale),y:(t.A.y+t.B.y)/2+(hz?12/view.scale:0)}, m=toS(wm);
+    const sl=Math.hypot(B.x-A.x,B.y-A.y), out=sl<22?(sl/2+30)/view.scale:0; /* too short on screen for its number: the number goes outside, past the far end */
+    const wm={x:(t.A.x+t.B.x)/2+(hz?0:-12/view.scale)+uB.x*out,y:(t.A.y+t.B.y)/2+(hz?12/view.scale:0)-uB.y*out}, m=toS(wm);
     if(!GH) labelHits.push({id:selId,kind:'td',dir:t.dir,w:wm,x:m.x,y:m.y,val:t.d});
     ctx.save(); ctx.translate(m.x,m.y); if(!hz) ctx.rotate(-Math.PI/2);
     ctx.font='600 12px '+FNUM; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -4564,8 +4564,8 @@ function enforceLocks(){ const L=doc.levels[doc.curLv]; if(!L||!L.locks||!L.lock
   for(const l of L.locks){ const A=by.get(l.a), B=by.get(l.b); if(Math.abs((lockCo(B,l.ax)-lockCo(A,l.ax))-l.d)>0.5) bad=true; }
   if(bad) toast('Не соответствует: зафиксированные размеры противоречат друг другу — проверьте замочки',true); }
 function tdStore(fn){ const B=tdBox(); if(!B) return; for(const it of B.items) fn(it); }
-function cloneSel(){ const n=new Set();
-  for(const it of doc.items.slice()) if(moveSel.has(it.id)){ const c=JSON.parse(JSON.stringify(it)); c.id=uid(); if(c.lock){ delete c.lock; delete c.lkP; delete c.lkId; } doc.items.push(c); n.add(c.id); }
+function cloneSel(){ const n=new Set(), gm={}, bm={};
+  for(const it of doc.items.slice()) if(moveSel.has(it.id)){ const c=JSON.parse(JSON.stringify(it)); c.id=uid(); if(c.g) c.g=gm[c.g]||(gm[c.g]=uid()); blkRemap(c,bm); if(c.lock){ delete c.lock; delete c.lkP; delete c.lkId; } doc.items.push(c); n.add(c.id); }
   moveSel=n; }
 function moveBy(ang){
   const inp=$('#mvLen'), L=parseNum(inp.value);
@@ -6656,7 +6656,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.43':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.44':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
