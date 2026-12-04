@@ -756,7 +756,7 @@ const frMat=it=>it.t==='truss'?(it.mat==='steel'?'steel':'wood'):(FRMAT[it.mat]?
 const frSt=it=>Math.max(1,+it.st||(it.t==='truss'?(+it.wt||3):6)); /* wall of a steel tube, mm */
 const frIsFr=it=>it&&((it.t==='chim'&&it.col)||it.t==='beam'||it.t==='truss');
 function frMatUI(sel){ const m=frMat(sel); return `<div class="seg" role="group" aria-label="Материал">${['rc','steel','wood'].map(k=>`<button class="btn" data-fmat="${k}" aria-pressed="${m===k}" title="${FRMAT[k].n}">${FRMAT[k].s}</button>`).join('')}</div>${m==='steel'?`<div class="fld inl"><label for="fSt" title="Толщина стенки стальной трубы, мм">Стенка</label><input class="inp xs" id="fSt" inputmode="decimal" value="${frSt(sel)}"></div>`:''}`; }
-function frSelSame(){ const sel=doc.items.find(i=>i.id===selId); if(!sel) return []; const ty=sel.t==='beam'?'beam':'col'; return doc.items.filter(i=>selIds().has(i.id)&&(ty==='beam'?i.t==='beam':(i.t==='chim'&&i.col))); }
+function frSelSame(){ const sel=doc.items.find(i=>i.id===selId); if(!sel) return []; const ty=sel.t==='beam'?'beam':'col', S=selIds(); return doc.items.filter(i=>S.has(i.id)&&(ty==='beam'?i.t==='beam':(i.t==='chim'&&i.col))); }
 function frMatSet(k){ const L=frSelSame(); if(!L.length||!FRMAT[k]) return; pushUndo(); for(const it of L){ if(k==='rc') delete it.mat; else it.mat=k; if(k!=='steel') delete it.st; }
   const D=L[0].t==='beam'?(doc.settings.beamDef=Object.assign({},beamDef())):colDef(); D.mat=k; if(k!=='steel') delete D.st; persist(); panelKey=''; syncPanel(); redraw(); }
 function frStSet(v){ const L=frSelSame(); if(!L.length) return; const lim=Math.min(...L.map(it=>it.t==='beam'?Math.min(+it.w||200,+it.hh||400):Math.min(it.w,chimRound(it)?it.w:it.l)))/2-1;
@@ -834,8 +834,8 @@ function drawBlkFrame(){ if(tool!=='select'||selMode==='multi') return; const B=
   if(x0>x1) return; const m=10; ctx.save(); ctx.strokeStyle=C.sel; ctx.lineWidth=1.5; ctx.setLineDash([7,5]); ctx.strokeRect(x0-m,y0-m,x1-x0+2*m,y1-y0+2*m); ctx.setLineDash([]);
   const t='▣ '+tr('Блок')+' '+B.n; ctx.font='600 12px '+FNUM; const w=ctx.measureText(t).width+12; ctx.fillStyle=C.sel; ctx.fillRect(x0-m,y0-m-20,w,18); ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillText(t,x0-m+6,y0-m-11); ctx.restore(); }
 function selIds(){ const it=doc.items.find(i=>i.id===selId); const S=new Set(grpItems(it).map(i=>i.id));
-  if(tool==='select') for(const id of moveSel) if(doc.items.some(i=>i.id===id)) S.add(id); return S; }
-function selCount(){ const k=new Set(); for(const it of doc.items) if(selIds().has(it.id)) k.add(it.g||it.id); return k.size; }
+  if(tool==='select'&&moveSel.size){ const ids=new Set(doc.items.map(i=>i.id)); for(const id of moveSel) if(ids.has(id)) S.add(id); } return S; } /* one pass over the items: hundreds of selected objects stay quick */
+function selCount(){ const k=new Set(), S=selIds(); for(const it of doc.items) if(S.has(it.id)) k.add(it.g||it.id); return k.size; }
 // долгое нажатие: добавить объект в выбор или убрать из него
 function toggleMulti(h,quiet){ const g=grpItems(h).map(i=>i.id); if(!g.length) return;
   if(!moveSel.size&&selId) for(const id of selIds()) moveSel.add(id);
@@ -2340,11 +2340,17 @@ function treeMesh(M,it,li){ const L=doc.levels[li], g=treeG(it), z0=L.elev+(+it.
   for(let j=0;j<S;j++) for(let i=0;i<K;i++){ const A=V(i,j),B=V(i+1,j),C=V(i+1,j+1),D=V(i,j+1); if(j>0) addTri(M,A,B,C,cc,'treeC'); if(j<S-1) addTri(M,A,C,D,cc,'treeC'); } }
 const chDef=()=>holeType==='col'?colDef():chimDef(), isChT=()=>holeType==='chim'||holeType==='col';
 // крыша над колонной: низ ближайшей сверху кровли (на этом или следующем уровне)
-function colRoofUnder(it,li){ const z0=chimBot(it,li), top=z0+lvHeight(li), O=chimOut(it).concat([it.p]); let best=null;
-  doc.levels.forEach((Lv,k)=>{ if(Lv.gp) return; for(const r of Lv.items){ if(r.t!=='roof') continue; try{ const g=onLvG(k,()=>roofGeom(r,k)); if(!inPoly(g.O,it.p)) continue; const hs=O.map(q=>g.H(q)), lo=Math.min(...hs), hi=Math.max(...hs); if(lo<z0+300) continue;
-      if(!best||lo<best.lo) best={lo,hi,th:g.th,base:onLvG(k,()=>roofBase(r,k))}; }catch(e){} } }); return best; }
+/* roofs of a level, found once per task: hundreds of columns ask for them on every frame */
+let tkM=null; function tkMemo(k,fn){ if(!tkM){ tkM=new Map(); queueMicrotask(()=>{ tkM=null; }); } if(tkM.has(k)) return tkM.get(k); const v=fn(); tkM.set(k,v); return v; } /* lives only until the current task ends */
+let lvRoofM=null; function lvRoofs(Lv,t='roof'){ if(!lvRoofM){ lvRoofM=new Map(); queueMicrotask(()=>{ lvRoofM=null; }); } const K=t+'|'+doc.levels.indexOf(Lv); let c=lvRoofM.get(K); if(!c||c.n!==Lv.items.length||c.L!==Lv){ c={n:Lv.items.length,L:Lv,R:Lv.items.filter(r=>r.t===t)}; lvRoofM.set(K,c); } return c.R; }
+/* a roof's shape, worked out once per task for all columns under it (not once per column) */
+let lvRoofGM=null; function lvRoofG(r,k){ if(!lvRoofGM){ lvRoofGM=new Map(); queueMicrotask(()=>{ lvRoofGM=null; }); } let g=lvRoofGM.get(r); if(!g){ g=onLvG(k,()=>roofGeom(r,k)); lvRoofGM.set(r,g); } return g; }
+function colRoofUnder(it,li){ return tkMemo('cru|'+it.id+'|'+li+'|'+it.p.x+'|'+it.p.y+'|'+it.w+'|'+it.l+'|'+(it.rot||0)+'|'+it.z0+'|'+(doc.levels[li]||{}).elev,()=>colRoofUnder0(it,li)); }
+function colRoofUnder0(it,li){ const z0=chimBot(it,li), top=z0+lvHeight(li), O=chimOut(it).concat([it.p]); let best=null;
+  doc.levels.forEach((Lv,k)=>{ if(Lv.gp) return; for(const r of lvRoofs(Lv)){ try{ const g=lvRoofG(r,k); if(!inPoly(g.O,it.p)) continue; const hs=O.map(q=>g.H(q)), lo=Math.min(...hs), hi=Math.max(...hs); if(lo<z0+300) continue;
+      if(!best||lo<best.lo) best={lo,hi,th:g.th,base:tkMemo(r,()=>onLvG(k,()=>roofBase(r,k)))}; }catch(e){} } }); return best; }
 // перекрытие над колонной: низ ближайшей плиты выше низа колонны (любой уровень)
-function colSlabUnder(it,li){ const z0=chimBot(it,li); let best=null; doc.levels.forEach((Lv,k)=>{ if(Lv.gp) return; for(const s of Lv.items){ if(s.t!=='slab'||!inPoly(s.pts,it.p)) continue; const Z=slabZ(s,k); if(Z.z0<z0+300||Z.z1<=z0+1200) continue; /* настил крыльца / ступени под колонной (верх ниже 1,2 м) — не перекрытие над ней */ if(!best||Z.z0<best.z) best={z:Z.z0,s}; } }); return best; }
+function colSlabUnder(it,li){ const z0=chimBot(it,li); let best=null; doc.levels.forEach((Lv,k)=>{ if(Lv.gp) return; for(const s of lvRoofs(Lv,'slab')){ if(!inPoly(s.pts,it.p)) continue; const Z=slabZ(s,k); if(Z.z0<z0+300||Z.z1<=z0+1200) continue; /* настил крыльца / ступени под колонной (верх ниже 1,2 м) — не перекрытие над ней */ if(!best||Z.z0<best.z) best={z:Z.z0,s}; } }); return best; }
 // верх колонны: tm = 'lv' (высота этажа) | 'own' (своя) | 'roof' (до крыши) | 'slab' (до перекрытия); нет — авто (под крышей этажа — до крыши, иначе этаж)
 function colMode(it,li){ if(it.tm) return it.tm; if(it.ra===false) return it.hgt>0?'own':'lv'; if(it.ra===true) return 'roof'; const R=colRoofUnder(it,li); if(R&&R.base<=chimBot(it,li)+lvHeight(li)+50) return 'roof'; return it.hgt>0?'own':'lv'; }
 function colAttached(it,li){ if(colMode(it,li)!=='roof') return null; return colRoofUnder(it,li); }
@@ -3843,7 +3849,7 @@ function closeInline(apply){
   if(h.kind==='td'){ const L=parseNum(ied.value); if(!(L>=0)||Math.abs(L-h.val)<0.05){redraw();return;}
     const d=L-h.val, v={'+x':[-d,0],'-x':[d,0],'+y':[0,-d],'-y':[0,d]}[h.dir]; pushUndo();
     const R=buildRefs(true,selIds()); applyRefs(R,r3(v[0]),r3(v[1]));
-    const moved=R.some(r=>selIds().has(r.it.id)&&!near(r.arr?r.it.pts[r.k]:r.it[r.k],r.o,0.05));
+    const S0=selIds(), moved=R.some(r=>S0.has(r.it.id)&&!near(r.arr?r.it.pts[r.k]:r.it[r.k],r.o,0.05));
     persist(); panelKey=''; syncPanel(); redraw(); toast(moved?'Расстояние: '+fmt(L)+' мм':'В эту сторону стена держится соседними стенами. Включите «Отдельно» или тяните узел'); return; }
   const it0=doc.items.find(i=>i.id===h.id);
   if(it0&&it0.t==='stair'&&h.kind==='stW'){ const v=parseNum(ied.value); if(isNaN(v)||Math.abs(v-h.val)<0.05){ redraw(); return; }
@@ -5519,7 +5525,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
       <div class="seg" role="group" aria-label="Режим копии">
         <button data-act="copy" aria-pressed="${copyOn}" title="Сдвинуть копию, оригинал остаётся">Копия</button></div>
       <button class="btn" data-act="selAll">Все</button><button class="btn" data-act="selNone">Снять</button>`;
-  } else if(tool==='select'&&arrayOn&&selIds().size){ const d=arrDef(), its=doc.items.filter(i=>selIds().has(i.id)&&!isHole(i)), A=arrAxes(its), f=(id,lab,v,t)=>`<div class="fld inl"><label for="${id}" title="${t}">${lab}</label><input class="inp xs" id="${id}" inputmode="decimal" value="${v}"></div>`;
+  } else if(tool==='select'&&arrayOn&&selIds().size){ const d=arrDef(), S0=selIds(), its=doc.items.filter(i=>S0.has(i.id)&&!isHole(i)), A=arrAxes(its), f=(id,lab,v,t)=>`<div class="fld inl"><label for="${id}" title="${t}">${lab}</label><input class="inp xs" id="${id}" inputmode="decimal" value="${v}"></div>`;
     const hOnly=!its.length&&arrHoles().length; if(hOnly) h=`<div class="title">Массив проёмов <b>${arrHoles().length}</b></div>${f('aNX','×',d.nx,'Количество вдоль стены (вместе с исходным)')}${f('aDX','шаг',d.dx,'Шаг между центрами вдоль стены, мм (минус — в другую сторону)')}<span class="lbl">вдоль своей стены</span><button class="btn go" data-act="arrApply">✓ Создать ${Math.max(1,d.nx|0)-1} коп.</button><button class="ibn cxb" data-act="arrOff" title="Закрыть массив" aria-label="Закрыть массив"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; else
     h=`<div class="title">Массив <b>${selCount()}</b></div>${f('aNX','X ×',d.nx,A.roof?'Количество вдоль карниза':'Количество по X')}${f('aDX','шаг',d.dx,'Шаг по X, мм')}${f('aNY','Y ×',d.ny,A.roof?'Количество вдоль ската':'Количество по Y')}${f('aDY','шаг',d.dy,A.roof?'Шаг вдоль ската (истинный), мм':'Шаг по Y, мм')}
       ${A.roof?'<span class="lbl">X — вдоль карниза, Y — по скату</span>':f('aAng','∠',d.ang||0,'Угол осей массива, °')}
@@ -6650,7 +6656,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.42':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.43':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
