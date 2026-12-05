@@ -5982,5 +5982,16 @@
 "Низ · ось": "Bottom · axis",
 "Низ · правый край": "Bottom · right edge",
 "Точка привязки": "Anchor point",
-"Точка привязки балки": "Beam anchor point"
+"Точка привязки балки": "Beam anchor point",
+"Реверс»: поле этого инвертора неровное — отразить не получается. Разложите вручную или кистью": "Reverse»: this inverter's field is uneven — it cannot be mirrored. Lay it out by hand or with the brush",
+"схема стрингов отражается вдоль поля — концы уходят на другую сторону": "the string layout is mirrored along the field — the ends go to the other side",
+"Реверс» — схема отражена, концы стрингов на другой стороне": "Reverse» — layout mirrored, string ends on the other side",
+"Выбрать: касание — выделить элемент и открыть его меню": "Select: tap — select an element and open its menu",
+"кабель от групп до инвертора": "cable from the groups to the inverter",
+"карточка инвертора в списке": "inverter card in the list",
+"Реверс стринга: «+» и": "Reverse the string: «+» and",
+"Реверс стринга": "Reverse the string",
+"можно тянуть": "can be dragged",
+"Свойства": "Properties",
+"Реверс": "Reverse"
 }
