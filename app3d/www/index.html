@@ -6656,7 +6656,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.49':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.50':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -12630,8 +12630,38 @@ function strSolve(PL,P,I,N,mode,tgt){ const T=strTemps(), res={PL,I,N,T,err:[]};
   let best=null; const ch=new Map(), rec=i=>{ if(i===act.length){ const r=strPack(act,ch,slots,P,I,N,mode,tgt); /* strings below the full-power voltage (Vmp in heat < vf) lose energy in summer: prefer layouts without them when the panels used are the same */ let low=0; for(const [pl,o] of ch) for(const g of o.g) if(pl.lim&&g.L<pl.lim.Nf) low+=g.k; /* evenness: several inverters loaded unevenly (DC/AC spread) cost a little — among equal layouts the even one wins (e.g. 14+14 | 14+14 over 22 | 17+17) */ const rat=r.kw.filter(x=>x>0).map(x=>x/(I.kw||1)), imb=N>1&&rat.length>1?Math.max(...rat)-Math.min(...rat):0; const sc=r.E*(1-0.01*low-0.01*imb)-r.un*1e-6; if(!best||sc>best.sc+1e-9) best={sc,r,ch:new Map(ch)}; return; } for(const o of opts[i]){ ch.set(act[i],o); rec(i+1); } };
   if(act.length) rec(0); res.best=best; return res; }
 // раскладка из подбора: строки забирают ячейки плоскости подряд (змейкой), остаток — серые
-function strLayout(res,P){ const v=vedCfg(), str=[]; if(!res.best) return null; const pos=new Map();
-  for(const s of res.best.r.st){ for(const pl of s.str){ const p0=pos.get(pl)||0, cells=pl.cells.slice(p0,p0+s.L).map(c=>[c.id,c.i,c.j]); pos.set(pl,p0+s.L); str.push({inv:s.inv,m:s.m,pl:pl.key,c:cells}); } }
+/* where the DC cable of a slope goes: its inverter on the plan (or that inverter's DC box), else the nearest inverter / DC box */
+function strPlTarget(pl,devId){ const D=[]; doc.levels.forEach(L=>{ if(L.gp) return; for(const d of L.items) if(d.t==='dev'&&(d.k==='inv'||d.k==='dcb')&&d.p) D.push(d); }); if(!D.length) return null;
+  if(devId){ const inv=D.find(d=>d.id===devId); if(inv){ const box=D.find(d=>d.k==='dcb'&&doc.levels.some(L=>L.items.some(c=>c.t==='cab'&&c.a&&c.b&&[c.a.id,c.b.id].includes(d.id)&&[c.a.id,c.b.id].includes(inv.id)))); return (box||inv).p; } }
+  const cx=pl.cells.reduce((a,c)=>a+c.x,0)/pl.cells.length, ct=pl.cells.reduce((a,c)=>a+c.t,0)/pl.cells.length, F=pl.A[0].F, u=F.u, b=F.b, cp={x:u.x*cx+b.x*ct,y:u.y*cx+b.y*ct}; let best=null, bd=1e18; for(const d of D){ const r=Math.hypot(d.p.x-cp.x,d.p.y-cp.y); if(r<bd){ bd=r; best=d; } } return best.p; }
+/* order of a slope's modules so that the strings end next to the inverter side: less DC cable.
+   Tried: rows / columns, from each corner, as a snake or as a comb (every row from the near side), arrays nearest first;
+   cost = as laid: tails from every string end to the main cable start (the end nearest the inverter) + that main cable ×2 + long jumps inside a string;
+   with leapfrog wiring both ends of a string sit at its start */
+function strPlaneOrd(pl,Ls,J){ const C=pl.cells; if(!J||!C.length||!Ls.length) return C; const F=pl.A[0].F, ca=F.ca||1, jx=J.x*F.u.x+J.y*F.u.y, jt=J.x*F.b.x+J.y*F.b.y, d=c=>Math.hypot(c.x-jx,c.t-jt), orth=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.t-b.t)/ca; /* along the row + along the slope, as the cable goes */
+  const H=Math.max(200,Math.min(...C.map(c=>c.h))*0.5), W=Math.max(200,Math.min(...C.map(c=>Math.abs(c.w||1000)))*0.5), R=strLeadReach(), wire=vedCfg().wire||'auto';
+  const pitch=(()=>{ let m=1e18; for(let i=0;i<C.length;i++) for(let j=i+1;j<Math.min(C.length,i+40);j++){ const q=Math.hypot(C[i].x-C[j].x,C[i].t-C[j].t); if(q>50&&q<m) m=q; } return m<1e17?m:1200; })();
+  const lines=(L,key,tol)=>{ const S=L.slice().sort((a,b)=>a[key]-b[key]), out=[]; for(const c of S){ const r=out[out.length-1]; if(r&&Math.abs(c[key]-r.v)<tol) r.c.push(c); else out.push({v:c[key],c:[c]}); } return out; };
+  const order=(L,byRow,near,snake)=>{ const k1=byRow?'t':'x', k2=byRow?'x':'t', tol=byRow?H:W, ls=lines(L,k1,tol); const j1=byRow?jt:jx, j2=byRow?jx:jt; if(near==='far'||Math.abs(ls[0].v-j1)>Math.abs(ls[ls.length-1].v-j1)) ls.reverse(); /* the line nearest the inverter first */
+    const out=[]; ls.forEach((r,i)=>{ const s2=r.c.slice().sort((a,b)=>a[k2]-b[k2]); const nearFirst=Math.abs(s2[0][k2]-j2)<=Math.abs(s2[s2.length-1][k2]-j2); let o=nearFirst?s2:s2.reverse(); if(snake&&i%2) o=o.slice().reverse(); out.push(...o); }); return out; };
+  /* bands: the field cut across into strips w modules wide, each strip walked row by row there and back — a string fills a strip and both its ends come back to the near edge */
+  const band=(L,byRow,w)=>{ const k1=byRow?'t':'x', k2=byRow?'x':'t', tol=byRow?H:W, ls=lines(L,k1,tol), j2=byRow?jx:jt, j1=byRow?jt:jx; if(Math.abs(ls[0].v-j1)>Math.abs(ls[ls.length-1].v-j1)) ls.reverse();
+    const rows=ls.map(r=>{ const s2=r.c.slice().sort((a,b)=>a[k2]-b[k2]); return Math.abs(s2[0][k2]-j2)<=Math.abs(s2[s2.length-1][k2]-j2)?s2:s2.reverse(); }), mx=Math.max(...rows.map(r=>r.length)), out=[];
+    for(let b0=0;b0<mx;b0+=w){ rows.forEach((r,i)=>{ const seg=r.slice(b0,b0+w); out.push(...(i%2?seg.reverse():seg)); }); } return out; };
+  const byArr=new Map(); for(const c of C){ if(!byArr.has(c.id)) byArr.set(c.id,[]); byArr.get(c.id).push(c); } const arrs=[...byArr.values()].sort((a,b)=>Math.min(...a.map(d))-Math.min(...b.map(d)));
+  const cand=[C]; for(const byRow of [true,false]) for(const snake of [true,false]) for(const near of ['near','far']){ cand.push(order(C,byRow,near,snake)); if(arrs.length>1) cand.push(arrs.flatMap(A=>order(A,byRow,near,snake))); }
+  const La=Ls.reduce((a,b)=>a+b,0)/Ls.length; for(const byRow of [true,false]){ const nr=lines(C,byRow?'t':'x',byRow?H:W).length; if(nr<2) continue; for(const w of new Set([Math.floor(La/nr),Math.ceil(La/nr)])) if(w>=1){ cand.push(band(C,byRow,w)); if(arrs.length>1) cand.push(arrs.flatMap(A=>band(A,byRow,w))); } }
+  const J0=C.reduce((a,c)=>d(c)<d(a)?c:a,C[0]); /* the module nearest the inverter — where the main cable will start */
+  const segs=O=>{ let p=0; const out=[]; for(const L of Ls){ const S=O.slice(p,p+L); p+=L; if(!S.length) break; let lf=wire!=='daisy'&&S.length>=4; if(lf){ const Q=strLfOrd(S); for(let i=1;i<Q.length;i++) if(orth(Q[i-1],Q[i])>R){ lf=false; break; } } /* as strWire decides */
+      const rev=lf&&orth(S[S.length-1],J0)+orth(S[S.length-2],J0)<orth(S[0],J0)+orth(S[1],J0); out.push({S:rev?S.slice().reverse():S,lf,rev}); } return out; }; /* leapfrog: both ends at the string's start — the string is turned to start at its end nearer the inverter */
+  const cost=O=>{ let s2=0; const E=[]; for(const g of segs(O)){ const S=g.S; let jmp=0; for(let i=1;i<S.length;i++){ const q=Math.hypot(S[i].x-S[i-1].x,S[i].t-S[i-1].t); if(q>pitch*1.5) jmp+=q; } E.push(S[0],g.lf?S[1]:S[S.length-1]); s2+=jmp*2; }
+    /* as the cables are laid: the main cable starts at the string end nearest the inverter (both its cores run to the inverter); every other end — a tail along the rails to that start */
+    let J2=E[0], bd=1e18; for(const e of E){ const q=d(e); if(q<bd){ bd=q; J2=e; } } for(const e of E) s2+=orth(e,J2); return s2+2*bd; };
+  let best=C, bc=cost(C); for(const O of cand){ const c2=cost(O); if(c2<bc-1){ bc=c2; best=O; } } best.segs=segs(best); return best; }
+function strLayout(res,P){ const v=vedCfg(), str=[]; if(!res.best) return null; const pos=new Map(), ord=new Map();
+  if(!window.STR_NOORD){ const Ls=new Map(), inv=new Map(); for(const s of res.best.r.st) for(const pl of s.str){ if(!Ls.has(pl)) Ls.set(pl,[]); Ls.get(pl).push(s.L); if(!inv.has(pl)) inv.set(pl,s.inv); }
+    const devs=(res.dev||(v.lay&&v.lay.dev)||[]); for(const [pl,L] of Ls){ try{ ord.set(pl,strPlaneOrd(pl,L,strPlTarget(pl,devs[inv.get(pl)||0]))); }catch(e){ console.warn(e); } } }
+  const nth=new Map(); for(const s of res.best.r.st){ for(const pl of s.str){ const p0=pos.get(pl)||0, O=ord.get(pl)||pl.cells, k=nth.get(pl)||0, g=O.segs&&O.segs[k]; nth.set(pl,k+1); let cs=O.slice(p0,p0+s.L); if(g&&g.rev) cs=cs.slice().reverse(); const cells=cs.map(c=>[c.id,c.i,c.j]); pos.set(pl,p0+s.L); str.push({inv:s.inv,m:s.m,pl:pl.key,c:cells}); } }
   str.sort((a,b)=>a.inv-b.inv||a.m-b.m); return {p:v.pmod,inv:v.inv,N:res.N,arr:res.PL.flatMap(pl=>pl.A.map(A=>A.it.id)),sig:strSig(res.PL),str,dev:res.dev||null}; }
 const strSig=PL=>PL.flatMap(pl=>pl.A.map(A=>A.it.id+':'+A.S.nx+'x'+A.S.ny+':'+(A.it.hid||[]).length)).sort().join('|');
 // цвет строки: радуга (красный → фиолетовый)
