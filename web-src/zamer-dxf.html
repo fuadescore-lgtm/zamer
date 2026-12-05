@@ -6673,7 +6673,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.60':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.61':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -12667,7 +12667,7 @@ function strPlaneOrd(pl,Ls,J){ const C=pl.cells; if(!J||!C.length||!Ls.length) r
     for(let b0=0;b0<mx;b0+=w){ rows.forEach((r,i)=>{ const seg=r.slice(b0,b0+w); out.push(...(i%2?seg.reverse():seg)); }); } return out; };
   /* comb: every line gives whole strings from its near end; what is left at the far ends is walked across, there and back */
   const comb=(L,byRow,Lm)=>{ const k1=byRow?'t':'x', k2=byRow?'x':'t', tol=byRow?H:W, ls=lines(L,k2,tol), j1=byRow?jx:jt, j2=byRow?jt:jx; if(Lm<1) return null;
-    const rows=ls.map(r=>{ const s2=r.c.slice().sort((a,b)=>a[k1]-b[k1]); return Math.abs(s2[0][k1]-j2)<=Math.abs(s2[s2.length-1][k1]-j2)?s2:s2.reverse(); }); const out=[], rest=[];
+    { const v=L.map(c=>c[k1]), lo=Math.min(...v), hi=Math.max(...v); if(j2>lo&&j2<hi) return null; } /* only when the inverter is beyond an end of the lines: beside the field the comb's far ends are long */ const rows=ls.map(r=>{ const s2=r.c.slice().sort((a,b)=>a[k1]-b[k1]); return Math.abs(s2[0][k1]-j2)<=Math.abs(s2[s2.length-1][k1]-j2)?s2:s2.reverse(); }); const out=[], rest=[];
     for(const r of rows){ const k=Math.floor(r.length/Lm)*Lm; out.push(...r.slice(0,k)); rest.push(r.slice(k)); } if(!out.length) return null; const mx=Math.max(0,...rest.map(r=>r.length)); for(let i=0;i<mx;i++){ const ln=rest.map(r=>r[i]).filter(Boolean); out.push(...(i%2?ln.reverse():ln)); } return out.length===L.length?out:null; };
   const byArr=new Map(); for(const c of C){ if(!byArr.has(c.id)) byArr.set(c.id,[]); byArr.get(c.id).push(c); } const arrs=[...byArr.values()].sort((a,b)=>Math.min(...a.map(d))-Math.min(...b.map(d)));
   const cand=[C]; for(const byRow of [true,false]) for(const snake of [true,false]) for(const near of ['near','far']){ cand.push(order(C,byRow,near,snake)); if(arrs.length>1) cand.push(arrs.flatMap(A=>order(A,byRow,near,snake))); }
