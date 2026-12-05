@@ -5971,5 +5971,16 @@
 "м, кг": "m, kg",
 "м, шт": "m, pcs",
 "Отход": "Waste",
-"ГОСТ": "GOST"
+"ГОСТ": "GOST",
+"Верх · левый край": "Top · left edge",
+"Верх · ось": "Top · axis",
+"Верх · правый край": "Top · right edge",
+"Центр · левый край": "Centre · left edge",
+"Центр · ось": "Centre · axis",
+"Центр · правый край": "Centre · right edge",
+"Низ · левый край": "Bottom · left edge",
+"Низ · ось": "Bottom · axis",
+"Низ · правый край": "Bottom · right edge",
+"Точка привязки": "Anchor point",
+"Точка привязки балки": "Beam anchor point"
 }
