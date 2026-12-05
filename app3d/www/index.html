@@ -5796,7 +5796,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
       const pr=sel.pr&&mprOf(sel.pr)?sel.pr:null, dis=pr?' disabled title="Размер по ГОСТу — меняется профилем"':'';
       h=`<div class="title">Балка <b>${pr?mprName(pr):fmt(g.w)+'×'+fmt(g.hh)+' мм'}</b></div><div class="fld inl"><label for="bW">Ширина</label><input class="inp sm" id="bW" inputmode="decimal" value="${g.w}"${dis}></div><div class="fld inl"><label for="bH">Высота</label><input class="inp sm" id="bH" inputmode="decimal" value="${g.hh}"${dis}></div>${frMatUI(sel)}${frMat(sel)==='steel'?mprRowUI(pr):''}
         <span class="lbl">Верх</span><div class="seg" role="group"><button class="sico" data-btop="col" aria-pressed="${!own}" title="По колонне: верх балки — по верху колонн" aria-label="По колонне">${HI('col')}</button><button class="sico" data-btop="own" aria-pressed="${own}" title="Своя отметка верха от уровня" aria-label="Своя высота">${HI('own')}</button></div>${own?`<div class="fld inl"><label for="bZT" title="Верх балки от уровня">h</label><input class="inp sm" id="bZT" inputmode="decimal" value="${+sel.zt}"></div>`:''}
-        ${(()=>{ const MG=MSE&&MSE.G&&MSE.G.some(o=>o.id===sel.id)?MSE.G.map(o=>{ const L=doc.levels[o.li]; return L&&L.items.find(i=>i.id===o.id); }).filter(Boolean):null, JS=MG&&MG.length?MG.map(i=>!!i.jn):[!!sel.jn], all=JS.every(Boolean), any=JS.some(Boolean), mix=any&&!all; /* several beams: mixed — half-lit; a press disconnects all, the next connects all */
+        ${pr?'':(()=>{ const MG=MSE&&MSE.G&&MSE.G.some(o=>o.id===sel.id)?MSE.G.map(o=>{ const L=doc.levels[o.li]; return L&&L.items.find(i=>i.id===o.id); }).filter(Boolean):null, JS=MG&&MG.length?MG.map(i=>!!i.jn):[!!sel.jn], all=JS.every(Boolean), any=JS.some(Boolean), mix=any&&!all; /* several beams: mixed — half-lit; a press disconnects all, the next connects all */
           return `<button class="ibn${all?' on':''}${mix?' mix':''}" data-bjn="1" aria-pressed="${mix?'mixed':all}" title="${mix?'Часть балок соединена с колоннами; нажмите — разделить все':all?'Соединено: балка и колонны — одно целое; нажмите, чтобы разделить':'Соединить с колоннами в один элемент (без стыка)'}" aria-label="${all?'Соединено':'Соединить'}">${HI('link')}</button>`; })()}${ICOPY()}${IDEL()}${lvSel(sel)}`;
     } else if(sel.t==='truss'){ if(trSelPrev!==sel.id){ trSelPrev=sel.id; trOpen=false; } h=trPanel()+ICOPY()+IDEL()+lvSel(sel);
     } else if(sel.t==='gsm'){ h=gsmSelPanel(sel);
@@ -6725,7 +6725,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.56':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.57':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
