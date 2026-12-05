@@ -6598,7 +6598,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.51':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.52':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -13001,7 +13001,7 @@ function swDraw(){ if(SW&&SW.tab==='an') return anDraw(); const cv=SW&&SW.cv; if
   const HM=SW.G.HM; if(HM){ const byH=new Map(); for(const c of SW.G.cells.values()){ const hh=HM.h.get(c.id)||0; if(!byH.has(hh)) byH.set(hh,[]); byH.get(hh).push(c); }
     const byA=new Map(); for(const c of SW.G.cells.values()){ const k=c.id; if(!byA.has(k)) byA.set(k,[]); byA.get(k).push(c); } const nH=HM.n||1, aN=new Map(); let ai=0; for(const k of byA.keys()) aN.set(k,++ai);
     for(const [aid,cs] of byA){ const hh=HM.h.get(aid)||0, b=swBox(cs.flatMap(c=>c.P)), p0=toSc(b.x0,b.y1), p1=toSc(b.x1,b.y0), inv=[...new Set(cs.map(c=>SW.cm.get(c.k)).filter(Boolean).map(o=>(SW.D.str[o.si].inv||0)+1))].sort((a,b2)=>a-b2), big=[...new Set(cs.map(c=>c.pl))].sort((p,q)=>q.n-p.n)[0], A0=big&&big.A[0]||cs[0].A, r=A0.F&&A0.F.r, typ=r&&typeof ROOFT!=='undefined'&&ROOFT[r.type]?ROOFT[r.type]:''; /* тип и уклон — по самому большому полю дома */
-      const t='Г'+aN.get(aid)+(big?' · '+vr(big.tilt,0)+'°':''), /* short on the work field: group and tilt; the roof type, house and inverter are in the list and the zone tags */ cx=(p0.x+p1.x)/2; place(t,[[cx,p0.y-34],[cx,p0.y-58],[cx,p1.y+34],[V.w/2,22]],true); } }
+      const t='Г'+aN.get(aid)+(big?' · '+vr(big.tilt,0)+'°':''), /* short on the work field: group and tilt; the roof type, house and inverter are in the list and the zone tags */ cx=(p0.x+p1.x)/2, As=new Set(cs.map(c=>c.A)), FP=SW.G.faces.filter(f=>f.A.some(A=>As.has(A))).flatMap(f=>f.P), fb=swBox(FP.length?FP.concat(cs.flatMap(c=>c.P)):cs.flatMap(c=>c.P)), q0=toSc(fb.x0,fb.y1), q1=toSc(fb.x1,fb.y0), ft=Math.min(q0.y,q1.y), fbt=Math.max(q0.y,q1.y); /* outside the dashed roof outline: above it, else below */ place(t,[[cx,ft-14],[cx,ft-38],[cx,fbt+16],[cx,fbt+40],[V.w/2,22]],true); } }
   for(const f of SW.G.faces){ if(!f.pl&&!f.A.length) continue; if(!f.A.length&&f.tilt<1) continue; const sz=f.A.length?(()=>{ const m=new Map(); for(const A of f.A){ const k=A.S.nx+'×'+A.S.ny; m.set(k,(m.get(k)||0)+1); } return [...m].map(([k,n])=>n>1?n+'×('+k+')':k).join(' + '); })():'пусто', t=(f.pl?'скат '+(f.az!=null?vAzName(f.az)+' ':'')+vr(f.tilt,0)+'°':'плоская')+' · '+sz;
     const fc=f.A.length?[...SW.G.cells.values()].filter(c=>f.A.includes(c.A)).flatMap(c=>c.P):null, b=swBox(fc&&fc.length?fc:f.P), p0=toSc(b.x0,b.y1), p1=toSc(b.x1,b.y0), cy=(p0.y+p1.y)/2, cx=(p0.x+p1.x)/2; x.font='600 11.5px system-ui'; const tw=x.measureText(t).width;
     place(t,f.A.length?[[p1.x+tw/2+12,cy],[p0.x-tw/2-12,cy],[cx,p0.y-12],[cx,p1.y+14],[p1.x+tw/2+12,cy+24],[p0.x-tw/2-12,cy+24]]:[[cx,cy],[cx,cy+22],[cx,cy-22]],false); }
