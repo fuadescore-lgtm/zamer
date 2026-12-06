@@ -4400,7 +4400,7 @@ function holeCopyNext(sel){ const g=holeGeom(sel); if(!g) return null; const oth
   for(let k=1;k<=12;k++) for(const c of [sel.pos+k*(g.w+200),sel.pos-k*(g.w+200)]) if(free(c)){ const o=JSON.parse(JSON.stringify(sel)); o.id=uid(); o.pos=r3(c); return o; } return null; }
 function copyObj(){
   const sel=doc.items.find(i=>i.id===selId); if(!sel) return;
-  if((sel.t==='dorm'||sel.t==='skyl')&&selIds().size<=1){ const c=insCopyNext(sel); if(!c){ toast('На этом скате нет свободного места для копии',true); return; } pushUndo(); doc.items.push(c); selId=c.id; copyHi=new Set([c.id]); persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); toast('Копия поставлена рядом на скате. Тяните её или «Переместить»',true); return; }
+  if((sel.t==='dorm'||sel.t==='skyl'||sel.t==='solar')&&selIds().size<=1){ const c=sel.t==='solar'?solarCopyNext(sel):insCopyNext(sel); if(!c){ toast('На этом скате нет свободного места для копии',true); return; } pushUndo(); doc.items.push(c); selId=c.id; copyHi=new Set([c.id]); persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); return; } /* no hint toast: the copy is seen highlighted */
   { const S0=[...selIds()].map(id=>doc.items.find(i=>i.id===id)).filter(Boolean); if(S0.length>1&&S0.every(isHole)){ pushUndo(); let n=0, sk=0; const made=[]; for(const h of S0){ const o=holeCopyNext(h); if(o){ doc.items.push(o); made.push(o.id); n++; } else sk++; } if(!n){ undoS.pop(); toast('На стенах нет места для копий',true); return; } moveSel=new Set(made); selId=made[0]; persist(); panelKey=''; syncPanel(); redraw(); toast('Копии поставлены рядом: '+n+(sk?'. Нет места: '+sk:''),true); return; } }
   if(isHole(sel)){ const g=holeGeom(sel); if(!g) return;
     const others=holesOn(doc.items.find(i=>i.id===sel.wall)).filter(o=>o!==sel).map(o=>holeGeom(o)).filter(Boolean);
@@ -6673,7 +6673,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.63':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.64':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -7526,6 +7526,15 @@ let insIgn=null;
 // копия окна в крыше: рядом на том же скате (вдоль карниза) на свободном месте
 function insCopyNext(o){ const F=insFrame(o), A=insFoot(o); if(!F||!A) return null; const pu=A.map(q=>(q.x-o.p.x)*F.u.x+(q.y-o.p.y)*F.u.y), wU=Math.max(...pu)-Math.min(...pu), st=Math.ceil((wU+600)/10)*10;
   for(let k=1;k<=30;k++) for(const sg of [1,-1]){ const c=JSON.parse(JSON.stringify(o)); c.id=uid(); delete c.refs; c.p={x:r3(o.p.x+F.u.x*st*k*sg),y:r3(o.p.y+F.u.y*st*k*sg)}; if(insValid(c)&&!insClash(c)) return c; } return null; }
+/* a copy of a panel array: next to it on the same slope (along the eave first, then up / down the slope), inside the slope, not on other arrays */
+function solarCopyNext(o){ const F=insFrame(o); if(!F) return null; const A=solarOut(o,F), pu=A.map(q=>(q.x-o.p.x)*F.u.x+(q.y-o.p.y)*F.u.y), pb=A.map(q=>(q.x-o.p.x)*F.b.x+(q.y-o.p.y)*F.b.y), gap=300, sU=Math.ceil((Math.max(...pu)-Math.min(...pu)+gap)/10)*10, sB=Math.ceil((Math.max(...pb)-Math.min(...pb)+gap)/10)*10;
+  const others=doc.items.filter(i=>i.t==='solar'&&i!==o).map(i=>{ try{ const G=insFrame(i); return G?solarOut(i,G):null; }catch(_){ return null; } }).filter(Boolean);
+  const cross=(P,Q)=>P.some(q=>inPoly(Q,q))||Q.some(q=>inPoly(P,q))||P.some((a,i)=>Q.some((c,j)=>{ const b=P[(i+1)%P.length], d=Q[(j+1)%Q.length], d1=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x), d2=(b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x), d3=(d.x-c.x)*(a.y-c.y)-(d.y-c.y)*(a.x-c.x), d4=(d.x-c.x)*(b.y-c.y)-(d.y-c.y)*(b.x-c.x); return d1*d2<0&&d3*d4<0; }));
+  const shrink=P=>{ const c=P.reduce((a,q)=>({x:a.x+q.x/P.length,y:a.y+q.y/P.length}),{x:0,y:0}); return P.map(q=>{ const d=Math.hypot(q.x-c.x,q.y-c.y)||1, k=Math.max(0,d-20)/d; return {x:c.x+(q.x-c.x)*k,y:c.y+(q.y-c.y)*k}; }); };
+  const ov=(P,Fp)=>Math.max(0,...P.filter(q=>!inPoly(Fp,q)).map(q=>segDistPoly(Fp,q))), ov0=ov(shrink(A),F.f.P);
+  for(const [d,st] of [[F.u,sU],[F.b,sB]]) for(let k=1;k<=30;k++) for(const sg of [1,-1]){ const dx=d.x*st*k*sg, dy=d.y*st*k*sg, c=JSON.parse(JSON.stringify(o)); c.id=uid(); delete c.refs; c.p={x:r3(o.p.x+dx),y:r3(o.p.y+dy)}; if(c.fq) c.fq={x:r3(c.fq.x+dx),y:r3(c.fq.y+dy)};
+    let G=null; try{ G=insFrame(c); }catch(_){ G=null; } if(!G||G.f.pl.i!==F.f.pl.i) continue; const P=shrink(solarOut(c,G)); if(ov(P,G.f.P)>ov0+5) continue; /* not further past the slope edge than the original */ if(others.some(Q=>cross(P,Q))) continue; return c; }
+  return null; }
 function insValid(it){ const F=insFrame(it); if(!F) return false; if(it.t==='solar') return true; /* панели — в плоскости ската, но не ограничены его краем */ if(it.t==='skyl'){ const G=skylGeom(it,F); return G.fp.every(q=>inPoly(F.f.P,q)); } const D=dormShape(it,F); if(!D.ok) return false;
   // слуховое окно целиком на своём скате: не переходит через конёк, вальму или ендову (иначе его крыша режется — артефакт)
   const c0=it.p, inn=q=>{ const P=F.P2(q.x,q.y), d=Math.hypot(P.x-c0.x,P.y-c0.y)||1, k=Math.max(0,d-2)/d; return {x:c0.x+(P.x-c0.x)*k,y:c0.y+(P.y-c0.y)*k}; };
@@ -10161,7 +10170,8 @@ function open3D(){ linkPick=null; ridgePick=null; let M=bmLive(); if(!M.tri.leng
   for(const t of M.tri){ const [a,b,c]=t.v; const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l;ny/=l;nz/=l;
     for(const p of [a,b,c]){ pos.push(p[0],p[1],p[2]); nrm.push(nx,ny,nz); col.push(...t.col); for(let k=0;k<3;k++){ mn[k]=Math.min(mn[k],p[k]); mx[k]=Math.max(mx[k],p[k]); } } }
   let lp=[]; for(const [a,b] of M.lines) lp.push(...a,...b);
-  const C0=[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2], R=Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2||1000;
+  const C0=[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2]; let R=Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2||1000;
+  /* the model grows after edits (a new roof, copies): the depth range must still hold it, or the view cuts it like a knife */ const growR=A=>{ for(let i=0;i<A.length;i+=3){ const d=Math.hypot(A[i]-C0[0],A[i+1]-C0[1],A[i+2]-C0[2]); if(d>R) R=d; } };
   const sh=(t,src)=>{ const s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); return s; };
   const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;uniform mat4 m;varying vec3 vc;void main(){gl_Position=m*vec4(p,1.);vec3 L=normalize(vec3(.45,-.6,.85));float d=abs(dot(n,L));vc=c*(.42+.58*d);}'));
   gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vc;uniform float a;void main(){gl_FragColor=vec4(vc,a);}')); gl.linkProgram(pr);
@@ -10177,7 +10187,7 @@ function open3D(){ linkPick=null; ridgePick=null; let M=bmLive(); if(!M.tri.leng
       if((v3.elec||mechOn)&&!hiT(t)){ if(v3.elec===1||mechOn){ const g=0.62+0.25*((t.col[0]+t.col[1]+t.col[2])/3), gc=mechOn&&t.tag==='solar'?[t.col[0]*.4+.4,t.col[1]*.4+.45,t.col[2]*.4+.55]:[g,g,g]; for(const q of [a,b,c]){ gP.push(q[0],q[1],q[2]); gN.push(nx,ny,nz); gC.push(...gc); } } continue; } /* «Электрика»: остальное — бледно и прозрачно */
       const P3=inF?fP:tr?pos2:pos, N3=inF?fN:tr?nrm2:nrm, C3=inF?fC:tr?col2:col; for(const q of [a,b,c]){ P3.push(q[0],q[1],q[2]); N3.push(nx,ny,nz); C3.push(...cc); }
       if(isS) for(const q of [a,b,c]){ xP.push(q[0],q[1],q[2]); xN.push(nx,ny,nz); xC.push(.15,.45,.95); } /* выделенное за другими объектами — «рентген» */ }
-    nFace0=pos2.length/3; pos2.push(...fP); nrm2.push(...fN); col2.push(...fC);
+    nFace0=pos2.length/3; pos2.push(...fP); nrm2.push(...fN); col2.push(...fC); growR(pos); growR(pos2);
     lp=[]; for(const [a,b] of M.lines) lp.push(...a,...b);
     for(const b of [bP,bN,bC,bL]) gl.deleteBuffer(b); bP=buf(pos); bN=buf(nrm); bC=buf(col); bL=buf(lp); if(b2) b2.forEach(x=>gl.deleteBuffer(x)); b2=pos2.length?[buf(pos2),buf(nrm2),buf(col2)]:null; if(b3) b3.forEach(x=>gl.deleteBuffer(x)); b3=gP.length?[buf(gP),buf(gN),buf(gC)]:null; n3=gP.length/3; if(bX) bX.forEach(x=>gl.deleteBuffer(x)); bX=xP.length?[buf(xP),buf(xN),buf(xC)]:null; nX=xP.length/3; if(v3.elec||mechOn) lp=[]; if(v3.elec||mechOn){ gl.deleteBuffer(bL); bL=buf(lp); } if(bS){ gl.deleteBuffer(bS); bS=null; nS=0; } if(mechOn){ const q=[]; for(const ln of M.lines) if(ln.ns) q.push(...ln[0],...ln[1]); if(q.length){ bS=buf(q); nS=q.length/3; } } };
   const fitD=()=>{ const a=(cvs.clientWidth||1)/(cvs.clientHeight||1); return R/Math.tan(0.4)/Math.min(1,a)*1.08; };
