@@ -797,7 +797,7 @@ function vedFrame(){ const {R}=frMarks(), out=[], v3=x=>vr(x,3);
     out.push({title:'Спецификация элементов ферм',cols:[{h:'Марка',w:12,a:'c'},{h:'Элемент',w:34},{h:'Сечение, мм',w:22,a:'c'},{h:'Длина в ферме, м / шт',w:22,a:'r',d:2},{h:'Всего, м / шт',w:18,a:'r',d:2},{h:'Объём всего, м³',w:17,a:'r',d:3},{h:'Масса всего, кг',w:17,a:'r',d:0}],rows:rows2,
       note:['Длина элемента — суммарная по оси, включая врубки в узлах; для пластин — количество, шт.']}); }
   if(!out.length) return null; out[out.length-1].note=(out[out.length-1].note||[]).concat(['Марки присвоены автоматически: одинаковые по материалу, сечению и размерам элементы имеют одну марку. Масса — по плотности: железобетон 2500 кг/м³, сталь 7850 кг/м³, древесина (сосна, 12 %) 500 кг/м³; стальные элементы — трубы с указанной стенкой.']); return out; }
-function drawFrMarks(){ const vh=doc.settings.ved&&doc.settings.ved.h; if((vh&&vh.mk===false)||inView()) return; const its=doc.items.filter(frIsFr); if(!its.length) return; let M; try{ M=frMarks().byId; }catch(e){ return; }
+function drawFrMarks(){ const vh=doc.settings.ved&&doc.settings.ved.h; if(inView()) return; const all=!!(vh&&vh.mk===true), SS=selIds(); /* off by default: only the selected element shows its mark (all — the switch in the list) */ const its=doc.items.filter(it=>frIsFr(it)&&(all||SS.has(it.id))); if(!its.length) return; let M; try{ M=frMarks().byId; }catch(e){ return; }
   ctx.save(); ctx.font='700 '+Math.round(11*(window.UIS||1))+'px '+(getComputedStyle(document.body).getPropertyValue('--f-ui')||'sans-serif'); ctx.fillStyle='#d99a00'; ctx.textBaseline='middle';
   for(const it of its){ const mk=M.get(it.id); if(!mk) continue; let q;
     if(it.t==='chim'){ const hw=it.w/2, hl=(chimRound(it)?it.w:it.l)/2; q=toS({x:it.p.x+hw,y:it.p.y+hl}); q.x+=4; q.y-=8; ctx.textAlign='left'; }
@@ -6673,7 +6673,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.65':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.66':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -16604,7 +16604,7 @@ function openVed(){ const v=vedCfg(), st=vedStamp(), site=vedSite(), k=vedKind()
   sheet.classList.remove('appm'); sheet.innerHTML=`<div class="sheet-body vedb" role="dialog" aria-modal="true" aria-labelledby="vdT">
     <div class="sheet-head"><h2 id="vdT">Ведомость</h2></div>
     <div class="seg" role="group"><button data-vt="house" aria-pressed="${v.tab==='house'}">Материалы</button><button data-vt="pan" aria-pressed="${v.tab==='pan'}">СЭС</button></div>
-    ${v.tab==='house'?`<div class="vgrid">${ck('h.op',v.h.op,'Окна и двери')}${ck('h.rail',v.h.rail,'Ограждения')}${ck('h.walls',v.h.walls,'Стены по типам (толщинам)')}${ck('h.slabs',v.h.slabs,'Перекрытия')}${ck('h.frame',v.h.frame,'Каркас: колонны, балки, фермы')}${ck('h.mk',v.h.mk!==false,'Марки каркаса на плане (К-1, Б-1, Ф-1)')}${ck('h.roof',v.h.roof,'Кровля: площади, конёк, карниз, ендовы')}${ck('h.raft',v.h.raft,'Стропила, мауэрлат, обрешётка, кровельные материалы')}${ck('h.el',v.h.el,'Электрика дома, слаботочка, пожарная сигнализация')}${ck('h.ses',v.h.ses,'Кабели и оборудование: инвертор, щит, АКБ, DC-бокс, прокладка')}</div>
+    ${v.tab==='house'?`<div class="vgrid">${ck('h.op',v.h.op,'Окна и двери')}${ck('h.rail',v.h.rail,'Ограждения')}${ck('h.walls',v.h.walls,'Стены по типам (толщинам)')}${ck('h.slabs',v.h.slabs,'Перекрытия')}${ck('h.frame',v.h.frame,'Каркас: колонны, балки, фермы')}${ck('h.mk',v.h.mk===true,'Марки каркаса на плане (К-1, Б-1, Ф-1)')}${ck('h.roof',v.h.roof,'Кровля: площади, конёк, карниз, ендовы')}${ck('h.raft',v.h.raft,'Стропила, мауэрлат, обрешётка, кровельные материалы')}${ck('h.el',v.h.el,'Электрика дома, слаботочка, пожарная сигнализация')}${ck('h.ses',v.h.ses,'Кабели и оборудование: инвертор, щит, АКБ, DC-бокс, прокладка')}</div>
       ${v.h.raft?`<div class="vrow"><div class="fld"><label>Кровля</label>${sel('cov',Object.entries(VCOV).map(([k2,o])=>[k2,o.n]),v.cov)}</div>${num('rstep',v.rstep,'Шаг стропил, мм','По нормам 600…1200 мм; несущая способность проверяется')}</div>`:''}`
     :`<div class="seg" role="group"><button data-vp="mat" aria-pressed="${v.pmode!=='rep'&&v.pmode!=='cut'}">Ведомость мат.</button><button data-vp="rep" aria-pressed="${v.pmode==='rep'}">Отчёт (годовой)</button><button data-vp="cut" aria-pressed="${v.pmode==='cut'}">Раскрой профиля</button></div>
       ${nArr?'':'<p class="note" style="color:#d33">В проекте нет солнечных панелей — поставьте их: Вставка → Солнечные панели.</p>'}
