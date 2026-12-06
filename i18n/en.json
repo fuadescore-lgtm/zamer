@@ -5993,5 +5993,10 @@
 "Реверс стринга": "Reverse the string",
 "можно тянуть": "can be dragged",
 "Свойства": "Properties",
-"Реверс": "Reverse"
+"Реверс": "Reverse",
+"под ними больше нет ската / плиты — на плане это красные": "there is no longer a slope / slab under them — on the plan these are the red",
+"и удалите или поставьте панели заново": "and delete it, or place the panels again",
+"нет ската под ними": "no slope under them",
+"Вставки": "Inserts",
+"масс": "arr"
 }
