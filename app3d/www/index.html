@@ -6731,7 +6731,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.61':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.62':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -15561,7 +15561,7 @@ function strTails(cab,li){ const v=doc.settings&&doc.settings.ved, L=v&&v.lay; i
   return {L:out,T,plus:sum(o=>o.pl),minus:sum(o=>o.mn),jump:sum(o=>o.jp),man:sum(o=>(o.manP?1:0)+(o.manM?1:0)),lenR:sum(o=>(o.manP?0:o.pl*k+e2)+o.jp/2)/1000,lenB:sum(o=>(o.manM?0:o.mn*k+e2)+o.jp/2)/1000,lf:out.filter(o=>o.w==='lf').length}; }
 function drawStrTails(){ const v=doc.settings&&doc.settings.ved; if(!v||!v.lay) return;
   { const con=new Set(); for(const Lv of doc.levels) for(const c of Lv.items){ if(c.t!=='cab'||cabKind(c)!=='dc') continue; for(const k of ['a','b']){ const e=cabEnd(c,k); if(e&&e.it.t==='solar') con.add(e.it.id); } }
-    for(const it of doc.items){ if(it.t!=='solar'||con.has(it.id)||!(v.lay.arr||[]).includes(it.id)) continue; { const own=strOwner(); if(v.lay.str.some((s2,si)=>own.has(si)&&s2.c.some(c=>c[0]===it.id))) continue; } let Pn=null; try{ Pn=insPlan(it); }catch(_){ Pn=null; } if(!Pn||!Pn.out) continue; const Q=Pn.out.map(toS), mx=Q.reduce((a,q)=>a+q.x,0)/Q.length, my=Math.max(...Q.map(q=>q.y)); ctx.save(); ctx.font='600 11px '+FNUM; ctx.textAlign='center'; ctx.textBaseline='top'; haloText('Соедините DC-кабель с панелями — построятся хвосты строк',mx,my+6,'#a65f00'); ctx.restore(); } } for(const c of doc.items){ if(c.t!=='cab'||cabKind(c)!=='dc') continue; let S=null; try{ S=strTails(c,doc.curLv); }catch(_){ S=null; } if(!S) continue;
+    /* no hint text on the plan */ } for(const c of doc.items){ if(c.t!=='cab'||cabKind(c)!=='dc') continue; let S=null; try{ S=strTails(c,doc.curLv); }catch(_){ S=null; } if(!S) continue;
     ctx.save(); ctx.lineWidth=1.4; ctx.setLineDash([5,4]); ctx.font='600 10px '+FNUM; ctx.textAlign='left'; ctx.textBaseline='middle';
     S.L.forEach((o,n)=>{ const F=o.F, path=(a,off,tg)=>{ tg=tg||o.T; const du=(tg.x-a.x)*F.u.x+(tg.y-a.y)*F.u.y, K={x:a.x+F.u.x*du+F.b.x*off,y:a.y+F.u.y*du+F.b.y*off}; return [toS({x:a.x+F.b.x*off,y:a.y+F.b.y*off}),toS(K),toS({x:tg.x+F.b.x*off,y:tg.y+F.b.y*off})]; };
       const dr=(a,col,off,tg)=>{ const Q=path(a,off,tg); ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(Q[0].x,Q[0].y); ctx.lineTo(Q[1].x,Q[1].y); ctx.lineTo(Q[2].x,Q[2].y); ctx.stroke(); return Q; };
