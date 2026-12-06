@@ -5444,7 +5444,7 @@ function meFind(root,sig){ if(sig[0]==='#') return root.querySelector(sig); for(
 const ME_DROP=new Set(['del','copyMenu','mvBase','msStart','mvOrtho','vMove','selNone','grpMove','arrStart','grpRot','msDone','msCancel']);
 function meRender(M){ const key='MSE|'+M.G.map(o=>o.li+':'+o.id).join(',')+'|'+(MSE&&MSE.det?'D':'')+'|'+selMode+(mvB?'M':'')+'|'+undoS.length+'|'+(doc.updated||''); if(key===panelKey) return;
   if(!MSE||MSE.key0!==M.G.map(o=>o.id).join(',')) MSE={det:false,key0:M.G.map(o=>o.id).join(',')}; MSE.G=M.G;
-  const S=meSave(), H=[]; meBusy=true; try{ for(const o of M.G.slice(0,60)){ meSwap(o); H.push(panel.innerHTML); } } finally{ meRest(S); meBusy=false; }
+  const S=meSave(), H=[]; meBusy=true; try{ const seen=new Set(); for(const o of M.G){ if(H.length>=60) break; const it=(doc.levels[o.li]||{items:[]}).items.find(i=>i.id===o.id); let k=null; if(it){ const c={...it}; for(const f of ['id','p','a','b','pts','g','blk','fq','ca','cb','roof','slab','prim','wall','pos','rid']) delete c[f]; k=o.li+'|'+JSON.stringify(c); } if(k&&seen.has(k)) continue; if(k) seen.add(k); meSwap(o); H.push(panel.innerHTML); } } finally{ meRest(S); meBusy=false; } /* the same element (copies of an array) gives the same panel — rendered once: 126 columns were 60 full panels */
   const D=H.map(x=>{ const d=document.createElement('div'); d.innerHTML=x; return d; }), R=D[0];
   for(const el of [...R.querySelectorAll('button[data-act]')]) if(ME_DROP.has(el.dataset.act)) el.remove();
   for(const el of R.querySelectorAll('input,select')){ const sig=meSig(el), vs=D.map(d=>{ const e=meFind(d,sig); return e?(e.type==='checkbox'?String(e.checked):e.value):null; });
@@ -5808,7 +5808,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
   if(h&&tool==='select'&&selMode!=='multi'&&moveSel.size>1&&detailSel==='*') h+=`<button class="ibn okb" data-act="detOk" title="Готово" aria-label="Готово"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`;
   else if(h&&sel&&tool==='select'&&!moveSel.size&&isDet(sel)&&!h.includes('data-act="detOk"')) h+=`<button class="ibn okb" data-act="detOk" title="Готово" aria-label="Готово"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`;
   if(PJS&&!planEd) h=pjPanel(); if(EXP) h=expPanel(); if(LDP) h=ldpPanel(); if(GE&&gsmIt()) h=gsmPanel(); else if(GE) GE=null; if(GPL) h=`<div class="title">GSM-антенна</div><span class="lbl">коснитесь места башни</span><span style="flex:1"></span><button class="ibn cxb" data-act="gsCan" title="Отмена" aria-label="Отмена"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
-  panel.innerHTML=h; panel.hidden=!h; syncDelBtn(); layoutPanel(); syncLineHint(); if(tool==='move') syncMoveInfo(); redraw(); placePanel(); placePopups();
+  panel.innerHTML=h; panel.hidden=!h; if(meBusy) return; /* multi-edit only reads the html: no layout, no redraw */ syncDelBtn(); layoutPanel(); syncLineHint(); if(tool==='move') syncMoveInfo(); redraw(); placePanel(); placePopups();
 }
 panel.addEventListener('change',e=>{ const sel=doc.items.find(i=>i.id===selId); if(elecPanelChange(e.target,sel)) e.stopPropagation(); },true);
 panel.addEventListener('change',e=>{ if(GE&&gsmChange(e.target)) e.stopPropagation(); },true);
@@ -6673,7 +6673,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.66':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.67':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
