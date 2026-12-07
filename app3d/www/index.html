@@ -3180,7 +3180,7 @@ function render0(){ queueMicrotask(placePanel);
   if(stvorGuide&&moveDelta&&press&&press.sd){ const [Q,A,B]=stvorGuide, dA=Math.hypot(A.x-Q.x,A.y-Q.y), dB=Math.hypot(B.x-Q.x,B.y-Q.y), F=dA>dB?A:B; ctx.save(); ctx.strokeStyle=C.tape; ctx.lineWidth=1.5; ctx.setLineDash([6,4]); line(toS(Q),toS(F)); ctx.restore(); ctx.setLineDash([]);
     if(snapLvTag){ const q=toS(Q); ctx.save(); ctx.font='600 11px '+FNUM; ctx.textAlign='left'; ctx.textBaseline='middle'; haloText('⇅ '+snapLvTag,q.x+8,q.y-12,C.sel); ctx.restore(); } }
   try{ drawStrTails(); }catch(_){} try{ drawStrXJ(); }catch(e){ console.warn(e); } try{ drawStrPts(); }catch(e){ console.warn(e); } try{ drawPE(); }catch(e){ console.warn(e); } try{ imgAlDraw(); }catch(_){}
-  drawADims(); drawTempDims(); drawBlkFrame(); drawBlkEdit(); drawFrMarks(); drawSelTemp(); drawJointAngles(); drawGridGaps(); drawDimLocks(); drawBeamDraw(); drawMvGrips(); drawJoinIcons(); drawBeamJoins();
+  drawADims(); drawTempDims(); drawBlkFrame(); drawBlkEdit(); drawFrMarks(); drawSelTemp(); drawJointAngles(); drawGridGaps(); drawDimLocks(); drawGridLocks(); drawBeamDraw(); drawMvGrips(); drawJoinIcons(); drawBeamJoins();
   if(tool==='grid'&&gridGhost) for(const g of gridSet(gridGhost)) drawGrid2(g,false,true);
   if(tool==='hole'&&holeGhost){ ctx.save(); ctx.globalAlpha=.6; drawItem(holeGhost,true); ctx.restore(); }
   try{ drawPrimTool(); }catch(e){}
@@ -3527,7 +3527,9 @@ cv.addEventListener('pointermove',e=>{
     const w=toW(p.x,p.y); let s=(w.x-q.o.x)*q.u.x+(w.y-q.o.y)*q.u.y, best=null; const tol=14/view.scale, ext=gridDef().ext||1500;
     for(const o of doc.items){ if(o.t!=='grid'||o===it) continue; const v=unit(o.a,o.b), den=q.u.x*v.y-q.u.y*v.x; if(Math.abs(den)<1e-3) continue;
       const t=((o.a.x-q.o.x)*v.y-(o.a.y-q.o.y)*v.x)/den; for(const c of [t,t+ext,t-ext]) if(Math.abs(c-s)<tol&&(best==null||Math.abs(c-s)<Math.abs(best-s))) best=c; }
-    s=best!=null?best:Math.round(s/10)*10; s=Math.max(300,s); it[q.k]={x:r3(q.o.x+q.u.x*s),y:r3(q.o.y+q.u.y*s)}; liveSnap=best!=null?'cross':null; redraw(); return; }
+    let al=null; if(axisMode!=='free') for(const o of doc.items){ if(o.t!=='grid'||o===it) continue; const v=unit(o.a,o.b); if(Math.abs(q.u.x*v.y-q.u.y*v.x)>1e-3) continue; if(gLk(it,q.k)&&gLkMembers(gLk(it,q.k),it,q.k).some(m=>m.g===o)) continue; for(const F of [o.a,o.b]){ const c=(F.x-q.o.x)*q.u.x+(F.y-q.o.y)*q.u.y; if(Math.abs(c-s)<tol&&(al==null||Math.abs(c-s)<Math.abs(al-s))) al=c; } } /* «Орто»: to the ends of parallel axes — they line up */
+    if(al!=null) best=al;
+    s=best!=null?best:Math.round(s/10)*10; s=Math.max(300,s); it[q.k]={x:r3(q.o.x+q.u.x*s),y:r3(q.o.y+q.u.y*s)}; gLkFollow(it,q.k,q); liveSnap=best!=null?'cross':null; redraw(); return; }
   if(press.extEg){ const q=press.extEg; if(!press.moved) return; if(!q.started){ q.started=true; pushUndo(); } const r=q.r, P0=q.P0, A=P0[0], u=unit(P0[0],P0[1]), d=unit(P0[0],P0[3]), dep0=Math.hypot(P0[3].x-A.x,P0[3].y-A.y), w=toW(p.x,p.y);
     const tol=12/view.scale; if(q.i===1||q.i===3){ /* свес слева/справа: край по u, магнит к граням и центрам колонн и стен */ const B=P0[1], raw=q.i===1?(w.x-B.x)*u.x+(w.y-B.y)*u.y:-((w.x-A.x)*u.x+(w.y-A.y)*u.y); let ov=Math.round(raw/10)*10; const sn=q.i===1?extSnap(raw,B.x*u.x+B.y*u.y,u,tol):(x=>x==null?null:-x)(extSnap(-raw,A.x*u.x+A.y*u.y,u,tol)); if(sn!=null) ov=r1(sn); ov=Math.max(0,Math.min(5000,ov)); r.ext[q.i===1?'ovR':'ovL']=ov; q.ov=ov; redraw(); return; }
     let t=Math.round(((w.x-A.x)*d.x+(w.y-A.y)*d.y)/10)*10; { const sn=extSnap(((w.x-A.x)*d.x+(w.y-A.y)*d.y),A.x*d.x+A.y*d.y,d,tol); if(sn!=null) t=r1(sn); } const mv=(Q,k)=>({x:r3(Q.x+d.x*k),y:r3(Q.y+d.y*k)});
@@ -4639,7 +4641,23 @@ function dimUnlink(a,b){ const B=dimChain(b,[a,b]); if(B.includes(a)) return; co
 function drawDimLocks(){ if(tool!=='select'||moveSel.size) return; const it=doc.items.find(i=>i.id===selId); if(!it||it.t!=='dim') return;
   const seen=new Set([it]), Q=[it], done=new Set(); while(Q.length){ const c=Q.shift(); for(const j of dimJoints(c)){ const key=[c.id,j.o.id].sort().join('|'); if(!done.has(key)){ done.add(key); const g=dimGeom(c), on=dimLinked(c,j.o), q=toS({x:j.P.x-g.n.x*g.sg*16/view.scale,y:j.P.y-g.n.y*g.sg*16/view.scale}); drawLock(q.x,q.y,on); lockHits.push({x:q.x,y:q.y,dim:true,a:c.id,b:j.o.id,on}); } if(!seen.has(j.o)){ seen.add(j.o); Q.push(j.o); } } } }
 function dimLockToggle(h){ const a=doc.items.find(i=>i.id===h.a), b=doc.items.find(i=>i.id===h.b); if(!a||!b) return; pushUndo(); if(dimLinked(a,b)){ dimUnlink(a,b); toast('Замок открыт: размеры тянутся по отдельности'); } else { dimLink(a,b); toast('Замок закрыт: цепочка тянется вместе'); } persist(); redraw(); }
-function toggleLock(h){ if(h.dim){ dimLockToggle(h); return; } const ls=locksOf(), f=findLock(h.a,h.b); pushUndo();
+/* ---------- axis ends: aligned ends (on one line across parallel axes) get a lock; locked ends move together ---------- */
+function gAlignedEnds(it,k,tol){ const E=it[k], o=it[k==='a'?'b':'a'], u=unit(o,E), out=[]; for(const g of doc.items){ if(g.t!=='grid'||g===it) continue; const v=unit(g.a,g.b); if(Math.abs(u.x*v.y-u.y*v.x)>1e-3) continue; for(const kk of ['a','b']){ const F=g[kk], G=g[kk==='a'?'b':'a'], w=unit(G,F); if(w.x*u.x+w.y*u.y<0.5) continue; /* the end on the same side */ if(Math.abs((F.x-E.x)*u.x+(F.y-E.y)*u.y)<=(tol||1)) out.push({g,k:kk}); } } return out; }
+function gLk(it,k){ return it.lk&&it.lk[k]||null; }
+function gLkSet(it,k,v){ if(v){ it.lk=it.lk||{}; it.lk[k]=v; } else if(it.lk){ delete it.lk[k]; if(!it.lk.a&&!it.lk.b) delete it.lk; } }
+function gLkMembers(gid,it,k){ const out=[]; for(const g of doc.items) if(g.t==='grid') for(const kk of ['a','b']) if(gLk(g,kk)===gid&&!(g===it&&kk===k)) out.push({g,k:kk}); return out; }
+/* the dragged end is at projection s on line (o,u): the locked ends follow to the same line */
+function gLkFollow(it,k,q){ const gid=gLk(it,k); if(!gid) return; const E=it[k]; for(const m of gLkMembers(gid,it,k)){ const G=m.g[m.k==='a'?'b':'a'], w=unit(G,m.g[m.k]), c=w.x*q.u.x+w.y*q.u.y; if(Math.abs(c)<0.5) continue; const len=((E.x-G.x)*q.u.x+(E.y-G.y)*q.u.y)/c; if(len<300) continue; m.g[m.k]={x:r3(G.x+w.x*len),y:r3(G.y+w.y*len)}; } }
+function drawGridLocks(){ if(tool!=='select'||moveSel.size) return; const it=doc.items.find(i=>i.id===selId); if(!it||it.t!=='grid') return; const drag=press&&press.gEnd&&press.gEnd.started?press.gEnd:null;
+  for(const k of ['a','b']){ const A=gAlignedEnds(it,k,drag&&drag.k===k?2:1); const gid=gLk(it,k); if(!A.length&&!gid) continue; const on=!!gid&&A.length>0&&A.every(m=>gLk(m.g,m.k)===gid);
+    const E=it[k], o=it[k==='a'?'b':'a'], u=unit(o,E), n={x:-u.y,y:u.x}; const P=[E,...A.map(m=>m.g[m.k])].map(q=>(q.x-E.x)*n.x+(q.y-E.y)*n.y); const t0=Math.min(...P), t1=Math.max(...P), ex=600;
+    const a=toS({x:E.x+n.x*(t0-ex),y:E.y+n.y*(t0-ex)}), b=toS({x:E.x+n.x*(t1+ex),y:E.y+n.y*(t1+ex)}); ctx.save(); ctx.strokeStyle=on?'#1c7ed6':'#7048e8'; ctx.lineWidth=1.6; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.restore();
+    if(!A.length) continue; const L=toS({x:E.x+n.x*(t1+ex+700/1)+u.x*0,y:E.y+n.y*(t1+ex+700)}), d=Math.hypot(L.x-b.x,L.y-b.y), q=d>40?{x:b.x+(L.x-b.x)*24/d,y:b.y+(L.y-b.y)*24/d}:L; drawLock(q.x,q.y,on); lockHits.push({x:q.x,y:q.y,grid:true,id:it.id,k,on}); } }
+function gridLockToggle(h){ const it=doc.items.find(i=>i.id===h.id); if(!it) return; const A=gAlignedEnds(it,h.k,1); pushUndo(); const gid=gLk(it,h.k);
+  if(h.on&&gid){ for(const m of gLkMembers(gid,null,null)) gLkSet(m.g,m.k,null); }
+  else { const id=gid||uid(); gLkSet(it,h.k,id); for(const m of A){ const old=gLk(m.g,m.k); if(old&&old!==id) for(const z of gLkMembers(old,null,null)) gLkSet(z.g,z.k,id); gLkSet(m.g,m.k,id); } }
+  persist(); panelKey=''; syncPanel(); redraw(); }
+function toggleLock(h){ if(h.grid){ gridLockToggle(h); return; } if(h.dim){ dimLockToggle(h); return; } const ls=locksOf(), f=findLock(h.a,h.b); pushUndo();
   if(f){ ls.splice(ls.indexOf(f),1); toast('Размер свободен',true); }
   else { const A=doc.items.find(i=>i.id===h.a), B=doc.items.find(i=>i.id===h.b); if(!A||!B) return; const ax=h.ax; ls.push({a:A.id,b:B.id,ax,d:r3(lockCo(B,ax)-lockCo(A,ax)),pa:lockCo(A,ax),pb:lockCo(B,ax)}); toast('Размер зафиксирован',true); }
   persist(); redraw(); }
@@ -6758,7 +6776,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.71':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.72':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
