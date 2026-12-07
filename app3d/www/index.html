@@ -3123,7 +3123,7 @@ function render0(){ queueMicrotask(placePanel);
   if(!vHidPK('ghost')){ drawUnderlay(); drawRoofGhosts(); } /* другие этажи пунктиром — можно скрыть в «Отображать» */
   drawImages(); drawDxfs();
   fillWalls();
-  const SI=selIds(), isSel=it=>SI.has(it.id)||(tool==='move'&&moveSel.has(it.id))||(tool==='mirror'&&mirrorSel.has(it.id));
+  const SI=selIds(); if(xSel&&tool==='select') for(const o of xSel) if(o.li===doc.curLv) SI.add(o.id); /* a set on all levels: this level's part is highlighted */ const isSel=it=>SI.has(it.id)||(tool==='move'&&moveSel.has(it.id))||(tool==='mirror'&&mirrorSel.has(it.id));
   for(const it of doc.items) if(!isSel(it)&&it.t==='slab') drawItem(it,false); // перекрытия — под стенами
   for(const it of doc.items) if(!isSel(it)&&!isCol(it)&&it.t!=='slab') drawItem(it,false);
   for(const it of doc.items) if(!isSel(it)&&isCol(it)) drawItem(it,false); // колонны поверх стен
@@ -5113,8 +5113,9 @@ function fltCount(c,lv){ let n=0; doc.levels.forEach((L,li)=>{ if(lv!==-1&&li!==
 function fltRows(lv){ const on=new Set(doc.settings.flt||[]), prev=new Set([...sheet.querySelectorAll('[data-flt]')].filter(x=>x.checked).map(x=>x.dataset.flt)), keep=sheet.querySelector('[data-flt]')?prev:on;
   const extra=[]; doc.levels.forEach((L,li)=>{ if(lv!==-1&&li!==lv) return; for(const it of L.items){ const c=catOf(it); if(c&&!CATN[c]&&!extra.some(e=>e[0]===c)) extra.push([c,c]); } }); /* every kind of object present gets a row */
   return CATS.concat(extra).map(([k,n])=>{ const c=fltCount(k,lv); return c?`<label class="fltr"><input type="checkbox" data-flt="${k}" ${keep.has(k)?'checked':''}> <span>${n}</span><b>${c}</b></label>`:''; }).join('')||'<p class="note">На уровне нет объектов</p>'; }
-function fltOpen(in3d){ const lv=in3d?(fltLvV>=doc.levels.length?-1:fltLvV):doc.curLv;
-  const opts=(in3d?`<option value="-1"${lv===-1?' selected':''}>Все уровни</option>`:'')+doc.levels.map((L,li)=>`<option value="${li}"${li===lv?' selected':''}>${esc(L.name)}</option>`).join('');
+let fltLvP=null; /* the plan remembers «Все уровни» too */
+function fltOpen(in3d){ const lv=in3d?(fltLvV>=doc.levels.length?-1:fltLvV):(fltLvP===-1&&doc.levels.length>1?-1:doc.curLv);
+  const opts=(in3d||doc.levels.length>1?`<option value="-1"${lv===-1?' selected':''}>Все уровни</option>`:'')+doc.levels.map((L,li)=>`<option value="${li}"${li===lv?' selected':''}>${esc(L.name)}</option>`).join('');
   sheet.classList.remove('appm'); sheet.style.zIndex=in3d?'95':''; sheet.innerHTML=`<div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="flT"><div class="sheet-head"><h2 id="flT">Выбрать по фильтру</h2></div>
     <div class="fld inl" style="margin:4px 0 8px"><label for="flLv" title="На каком уровне выделять">Уровень</label><select class="inp" id="flLv">${opts}</select></div>
     <p class="note">Отметьте категории и нажмите ✓</p><div class="fltl">${fltRows(lv)}</div>
@@ -5122,11 +5123,12 @@ function fltOpen(in3d){ const lv=in3d?(fltLvV>=doc.levels.length?-1:fltLvV):doc.
   if(!sheet._flh){ sheet._flh=1; sheet.addEventListener('change',e=>{ if(e.target&&e.target.id==='flLv'){ const v=+e.target.value, box=sheet.querySelector('.fltl'); if(box) box.innerHTML=fltRows(v); } });
     sheet.addEventListener('click',e=>{ const b=e.target.closest('[data-fl]'); if(!b) return; const k=b.dataset.fl, boxes=[...sheet.querySelectorAll('[data-flt]')];
     if(k==='all'||k==='none'){ boxes.forEach(x=>x.checked=k==='all'); return; }
-    const sel=boxes.filter(x=>x.checked).map(x=>x.dataset.flt), ls=sheet.querySelector('#flLv'), lv2=ls?+ls.value:doc.curLv; sheet.hidden=true; sheet.style.zIndex=''; if(k==='x') return; doc.settings.flt=sel; if(sheet._fl3) fltLvV=lv2; persist(); fltApply(new Set(sel),sheet._fl3,lv2); }); } }
+    const sel=boxes.filter(x=>x.checked).map(x=>x.dataset.flt), ls=sheet.querySelector('#flLv'), lv2=ls?+ls.value:doc.curLv; sheet.hidden=true; sheet.style.zIndex=''; if(k==='x') return; doc.settings.flt=sel; if(sheet._fl3) fltLvV=lv2; else fltLvP=lv2===-1?-1:null; persist(); fltApply(new Set(sel),sheet._fl3,lv2); }); } }
 function fltApply(C,in3d,lv){ if(!C.size){ toast('Ничего не отмечено'); return; } if(lv==null) lv=in3d?-1:doc.curLv; const nm=lv===-1?'на всех уровнях':'на уровне «'+((doc.levels[lv]||{}).name||'')+'»';
   const pick=()=>{ const L=[]; doc.levels.forEach((Lv,li)=>{ if(lv!==-1&&li!==lv) return; for(const it of Lv.items) if(C.has(catOf(it))) L.push({li,id:it.id}); }); return L; };
   if(in3d==='ev'&&EV&&EV.el&&!EV.el.hidden){ const L=pick(); if(tool!=='select') setTool('select'); xSel=L.length?L:null; EV.sel=null; EV.cabEd=null; selId=null; moveSel.clear(); detailSel=null; panelKey=''; syncPanel(); dockPanel(EV.el.querySelector('.evwrap')); elevDraw(); toast(L.length?'Выделено '+nm+': '+L.length:'Таких объектов нет '+nm); return; }
   if(in3d&&v3&&v3.multiSet){ const L=pick(); v3.multiSet(L); toast(L.length?'Выделено '+nm+': '+L.length:'Таких объектов нет '+nm); return; }
+  if(lv===-1&&!in3d){ const L=pick(); if(tool!=='select') setTool('select'); arrayOn=false; xSel=L.length?L:null; selId=null; moveSel.clear(); editGrp=null; detailSel=null; selJoint=null; selMode='pick'; panelKey=''; syncPanel(); redraw(); const per=doc.levels.map((Lv,li)=>[Lv.name,L.filter(o=>o.li===li).length]).filter(q=>q[1]); toast(L.length?'Выделено '+nm+': '+L.length+' ('+per.map(q=>q[0]+' — '+q[1]).join(', ')+')':'Таких объектов нет '+nm); return; } /* plan, all levels: the same set as in 3D — edit, copy, delete together; each level shows its part */
   if(lv!==-1&&lv!==doc.curLv&&doc.levels[lv]) setLevel(lv);
   if(blkMk&&!in3d&&tool==='select'){ const ids=doc.items.filter(i=>C.has(catOf(i))).map(i=>i.id); if(ids.length) blkPick(ids,false); else toast('Таких объектов нет '+nm); return; } /* inside the block panel the filter adds (or excludes) */
   if(tool!=='select') setTool('select'); arrayOn=false; const ids=doc.items.filter(i=>C.has(catOf(i))).map(i=>i.id); moveSel=new Set(ids.length>1?ids:[]); selId=ids[0]||null; editGrp=null; detailSel=null; selJoint=null; selMode='pick';
@@ -6076,7 +6078,7 @@ panel.addEventListener('click',e=>{ { const rk=e.target.closest('[data-rlk]'), s
     case 'msCancel':blkMk=false;blkEd=null;msCancel();break;
     case 'blkOk':blkOk();break;
     case 'blkSel':{ const cm=selMode, mbI=k=>`<button data-bsm="${k}" aria-pressed="${k===cm}" title="${MTIP[k]||MODEN[k]}" aria-label="${MTIP[k]||MODEN[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MICO[k]}</svg></button>`;
-      popMenu(b,`<div class="mh">Выбор</div><div class="mg">${['multi','win','cross'].map(mbI).join('')}${mbI('filter').replace('aria-pressed="false"','')}</div>`,bb=>{ const k=bb.dataset.bsm; if(!k) return; if(k==='filter'){ fltOpen(false); return; } selMode=k; syncSelLbl(); panelKey=''; syncPanel(); redraw(); }); break; }
+      popMenu(b,`<div class="mh">Выбор</div><div class="mg">${['multi','win','cross'].map(mbI).join('')}${mbI('filter').replace('aria-pressed="false"','')}</div>`,bb=>{ const k=bb.dataset.bsm; if(!k) return; if(k==='filter'){ const vw=inView(); fltOpen(vw==='v3'?true:vw?'ev':false); return; /* the same filter as in the bottom menu (3D, facades, plan) */ } selMode=k; syncSelLbl(); panelKey=''; syncPanel(); redraw(); }); break; }
     case 'blkEdT':if(blkEd){ blkEd.on=!blkEd.on; panelKey=''; syncPanel(); redraw(); } break;
     case 'blkAdd':if(blkEd){ blkEd.rm=false; panelKey=''; syncPanel(); } break;
     case 'blkRem':if(blkEd){ blkEd.rm=true; panelKey=''; syncPanel(); } break;
@@ -6735,7 +6737,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.69':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.70':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
