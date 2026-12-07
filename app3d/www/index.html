@@ -4516,6 +4516,7 @@ function cloneItems(ids){ const idm={}, gm={}, out=new Set(), src=doc.items.filt
   for(const c of doc.items) if(out.has(c.id)&&c.t==='grid'){ c.lab=gridNextLab(c.lab); delete c.gs; }
   for(const c of doc.items){ if(!out.has(c.id)) continue; if((c.t==='beam'||c.t==='truss')) for(const [k,e] of [['ca','a'],['cb','b']]) if(c[k]){ if(idm[c[k]]) c[k]=idm[c[k]]; else { const C=doc.items.find(i=>i.id===c[k]); if(C) c[e]={...C.p}; delete c[k]; } }
     if(c.t==='fnd'&&c.col){ if(idm[c.col]) c.col=idm[c.col]; else { const C=doc.items.find(i=>i.id===c.col); if(C) c.p={...C.p}; delete c.col; } } }
+  for(const c of doc.items) if(out.has(c.id)&&isCol(c)&&c.gk){ if(idm[c.gk.a]&&idm[c.gk.b]) c.gk={a:idm[c.gk.a],b:idm[c.gk.b]}; else { delete c.gk; delete c.gx; } } /* copied with its axes: locked to the copies; alone: free */
   for(const c of doc.items) if(out.has(c.id)&&c.t==='dim') for(const k of ['ra','rb']) if(c[k]){ if(idm[c[k].id]) c[k]={...c[k],id:idm[c[k].id]}; else delete c[k]; }
   return out; }
 // копия проёма рядом на той же стене (свободное место); null — места нет
@@ -4595,7 +4596,7 @@ function trefPt(r){ if(!r||!r.id) return r||null; const it=doc.items.find(i=>i.i
   if(it.t==='line'&&it.a&&it.b&&r.u!=null){ const dx=it.b.x-it.a.x, dy=it.b.y-it.a.y, L=Math.hypot(dx,dy)||1; return {x:it.a.x+dx*r.u-dy/L*r.n,y:it.a.y+dy*r.u+dx/L*r.n}; }
   const q=it.p||it.c||it.a||(it.pts&&it.pts[0]); return q&&r.ox!=null?{x:q.x+r.ox,y:q.y+r.oy}:r; }
 function tdNear(B,dir,m){ return {'+x':[B.x1,B.cx,B.x0],'-x':[B.x0,B.cx,B.x1],'+y':[B.y1,B.cy,B.y0],'-y':[B.y0,B.cy,B.y1]}[dir][m||0]; }
-function tempDimList(){
+function tempDimList(){ if(tool==="hole"&&chimPrev&&chimPrev.miss) return []; /* «На пересечение осей» away from a crossing: nothing to measure */
   if(inlineH&&inlineH.kind!=='td') return [];
   if(tool==='select'&&arrayOn) return []; /* array: the dimensions are between the copies */
   if(editLine||editGrp||selJoint) return [];   // в режиме вершин размеры не мешают
@@ -5722,7 +5723,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
       ${sel.sh==='arch'?`<div class="fld"><label for="pHR" title="Подъём арки (полукруг — половина ширины)">Арка</label><input class="inp sm" id="pHR" inputmode="decimal" value="${r1(sel.ar||sel.width/2)}"></div>`:''}
       <div class="fld"><label for="pHS">${isW?'Подокон.':'Низ'}</label><input class="inp sm" id="pHS" inputmode="decimal" value="${r1(sel.sill)}"></div>`
       :`${ICOPY()}${IDEL()}${isW?'':(dkS==='gar'?'':`<button class="btn" data-act="hinge" title="${dkS==='dbl'?'Поменять створки местами':'Петли на другую сторону'}" aria-label="Петли на другую сторону">⇆</button>`)+`<button class="btn" data-act="swing" title="${dkS==='gar'?'Ворота уходят внутрь / наружу':'Открывание внутрь или наружу'}" aria-label="Открывание внутрь или наружу">⇅</button>`}${IDET()}${lvSel(sel)}`}`;
-  } else if((tool==='select'||tool==='hole'||tool==='move')&&isCol(sel)){
+  } else if((tool==='select'||tool==='hole'&&(holeType!=='col'||isDet(sel))||tool==='move')&&isCol(sel)){ /* while placing columns the placement panel stays (snap / lock buttons) */
     const rd=chimRound(sel), li=doc.curLv, zb=chimBot(sel,li), zt=chimTop(sel,li), m=colMode(sel,li), hasR=!!colRoofUnder(sel,li), hasS=!!colSlabUnder(sel,li);
     const TM=[['lv','Этаж','Высота этажа'],['own','Своя','Своя высота'],['roof','Крыша','Верх по низу крыши'],['slab','Перекрытие','Верх по низу перекрытия']];
     const seg=`<div class="seg" role="group" aria-label="Верх колонны">${TM.map(([k,n,t])=>`<button class="sico" data-coltm="${k}" aria-pressed="${m===k}" title="${n}: ${t}" aria-label="${n}"${(k==='roof'&&!hasR)||(k==='slab'&&!hasS)?' disabled':''}>${HI(k==='lv'?'lvl':k)}</button>`).join('')}</div>`;
@@ -5734,7 +5735,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
       ${IS3D?`<div class="fld inl"><label for="pCZ" title="Отметка низа колонны от ±0.000, мм">Низ от ±0</label><input class="inp xs" id="pCZ" inputmode="decimal" value="${r1(zb)}"></div>`:''}
       ${frMatUI(sel)}${colorBtns(sel)}`
       :`${ICOPY()}${IDEL()}${rd?'':IB('grpRot','rot','Вращать')}${colLkB('colLk',!!sel.gk,!sel.gk&&!colCrossOf(sel))}${seg}${hF}${IDET()}${lvSel(sel)}`}`;
-  } else if((tool==='select'||tool==='hole'||tool==='move')&&sel&&sel.t==='chim'){
+  } else if((tool==='select'||tool==='hole'||tool==='move')&&sel&&sel.t==='chim'&&!isCol(sel)){
     const rd=chimRound(sel);
     h=`<div class="title">Дымоход <b>${rd?'Ø'+fmt(sel.w):fmt(sel.w)+'×'+fmt(sel.l)} мм</b><span class="lbl">${sel.th>0?'стенка '+fmtU(sel.th):'сплошной'}</span></div>
       ${isDet(sel)?`${chimShSeg(rd?'round':'rect','pcsh')}
@@ -6836,7 +6837,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.73':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.74':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
