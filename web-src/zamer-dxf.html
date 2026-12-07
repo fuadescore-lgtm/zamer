@@ -1221,7 +1221,7 @@ function colFollow(items){ items=items||doc.items; let ch=0; for(const c of item
     if(Math.abs(g.x-x)>0.5||Math.abs(g.y-y)>0.5){ c.p={x,y}; c.gx={x,y}; ch++; } /* the axes moved: the column goes with the crossing */
     else if(Math.abs(c.p.x-x)>0.5||Math.abs(c.p.y-y)>0.5){ delete c.gk; delete c.gx; ch++; } /* the column itself was moved (or copied) away: free */
     else if(!c.gx) c.gx={x,y}; } return ch; }
-function colFollowAll(){ if(doc&&doc.levels) for(const L of doc.levels) if(L&&L.items) colFollow(L.items); }
+function colFollowAll(){ let n=0; if(doc&&doc.levels) for(const L of doc.levels) if(L&&L.items) n+=colFollow(L.items); if(n||isCol(doc.items.find(i=>i.id===selId))){ panelKey=''; if(!meBusy) setTimeout(()=>{ try{ syncPanel(); }catch(_){} },0); } return n; } /* a column moved or came loose: its lock button is rebuilt */
 function colGrpCols(G){ const R=[]; for(const o of G){ const L=doc.levels[o.li]; const it=L&&L.items.find(i=>i.id===o.id); if(isCol(it)) R.push({c:it,items:L.items}); } return R; }
 function colGrpState(G){ const C=colGrpCols(G), at=C.filter(o=>o.c.gk||colCrossOf(o.c,o.items)); return {n:C.length,at:at.length,on:at.length>0&&at.every(o=>o.c.gk)}; }
 let colGx=new Set();
@@ -2695,7 +2695,7 @@ function drawGeoUI(){ try{ syncDelBtn(); syncModeBtns(); } catch(e){} try{ ctx.s
 let LBLR=[]; function lblFree(cx,cy,w,h,ang){ const c=Math.abs(Math.cos(ang)), s2=Math.abs(Math.sin(ang)), W2=(w*c+h*s2)/2, H2=(w*s2+h*c)/2, b=[cx-W2,cy-H2,cx+W2,cy+H2];
   for(const q of LBLR) if(b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]) return false; LBLR.push(b); return true; }
 function lblTake(cx,cy,w,h,ang){ const c=Math.abs(Math.cos(ang)), s2=Math.abs(Math.sin(ang)), W2=(w*c+h*s2)/2, H2=(w*s2+h*c)/2; LBLR.push([cx-W2,cy-H2,cx+W2,cy+H2]); } /* a label that always shows (wall length) — others keep clear of it */
-let raf=0; function redraw(){ if(!raf) raf=requestAnimationFrame(()=>{raf=0;LBLR=[];try{ colFollow(); }catch(e){} render();drawGeoUI();drawLoupe();snapBuzz();}); }
+let raf=0; function redraw(){ if(!raf) raf=requestAnimationFrame(()=>{raf=0;LBLR=[];try{ if(colFollow()&&!meBusy){ panelKey=''; syncPanel(); } }catch(e){} render();drawGeoUI();drawLoupe();snapBuzz();}); }
 
 /* ---------- render ---------- */
 const FNUM='"IBM Plex Mono", ui-monospace, monospace';
@@ -5989,7 +5989,7 @@ panel.addEventListener('click',e=>{ { const rk=e.target.closest('[data-rlk]'), s
   if(b.dataset.act==='colGOk'){ const d=colDef(), L=colGList().filter(X=>!colGx.has(colKey(X))); if(!L.length) return; pushUndo(); const ids=[];
     for(const X of L){ const o={id:uid(),t:'chim',col:true,p:{x:X.x,y:X.y},w:d.w,l:chimRound(d)?d.w:d.l,th:0,rot:0}; if(chimRound(d)) o.sh='round'; if(d.mat&&d.mat!=='rc'){ o.mat=d.mat; if(d.mat==='steel'&&d.st) o.st=d.st; } if(d.glk!==false){ o.gk={a:X.a,b:X.b}; o.gx={x:X.x,y:X.y}; } doc.items.push(o); ids.push(o.id); }
     colGx=new Set(); holeType='win'; setTool('select'); persist(); panelKey=''; syncPanel(); redraw(); viewRefresh&&viewRefresh(); return; }
-  if(b.dataset.act==='colLk'&&isCol(sel)){ pushUndo(); if(sel.gk){ delete sel.gk; delete sel.gx; } else if(!colBind(sel)){ undoS.pop(); return; } persist(); panelKey=''; syncPanel(); redraw(); return; }
+  if(b.dataset.act==='colLk'&&isCol(sel)){ pushUndo(); if(sel.gk){ delete sel.gk; delete sel.gx; } else if(!colBind(sel)){ undoS.pop(); panelKey=''; syncPanel(); return; } /* not on a crossing any more: the button turns off */ persist(); panelKey=''; syncPanel(); redraw(); return; }
   if(b.dataset.colsh){ const c=colDef(); if(b.dataset.colsh==='round'){ c.sh='round'; c.l=c.w; } else delete c.sh; if(holeType==='colG'){ persist(); panelKey=''; syncPanel(); redraw(); return; } holeType='col'; colMenu=false; persist(); if(tool!=='hole') setTool('hole'); panelKey=''; syncPanel(); redraw(); toast('Колонна '+(c.sh?'Ø'+fmt(c.w):fmt(c.w)+'×'+fmt(c.l))+': коснитесь места на плане'); return; }
   if(b.dataset.act==='colMenu'){ colMenu=!colMenu; elMenu=false; if(colMenu&&holeType==='col'){ holeType='win'; holeGhost=null; } /* из панели колонны — сразу меню «Конструкция» */ panelKey=''; syncPanel(); return; }
   if(b.dataset.act==='primMenu'){ popMenu(b,`<div class="mh">Объёмы</div><div class="mr" style="flex-direction:column;align-items:stretch">${Object.keys(PRIMN).map(k=>`<button class="btn" data-pmk="${k}" aria-pressed="${holeType==='prim'&&primK===k}" style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;display:inline-block">${SVGI(PRIMSV[k])}</span>${PRIMN[k]}</button>`).join('')}</div>`,bb=>{ if(bb.dataset.pmk==='ext'&&exPlanStart()) return; if(bb.dataset.pmk){ primK=bb.dataset.pmk; holeType='prim'; primPath=null; primGhost=null; if(tool!=='hole') setTool('hole'); panelKey=''; syncPanel(); redraw(); toast(PRIMT[primK],true); } }); return; }
@@ -6779,7 +6779,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.74':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.75':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
