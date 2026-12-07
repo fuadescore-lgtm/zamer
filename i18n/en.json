@@ -6001,5 +6001,17 @@
 "масс": "arr",
 "Переместить: тяните массив по скату или коснитесь размера и введите расстояние": "Move: drag the array along the slope, or tap a dimension and type the distance",
 "папка «Загрузки»": "Downloads folder",
-"Копии на всех уровнях": "Copies on all levels"
+"Копии на всех уровнях": "Copies on all levels",
+"Одна колонна": "Single column",
+"прямоуг. или круглая": "rectangular or round",
+"По сетке осей": "On the axis grid",
+"на всех пересечениях": "at all crossings",
+"Колонны по сетке": "Columns on grid",
+"Нет пересечений осей на этом этаже": "No axis crossings on this floor",
+"на пересечениях:": "on crossings:",
+"Закреплено к осям — колонна идёт за осями": "Locked to axes — the column follows the axes",
+"Не закреплено к осям": "Not locked to axes",
+"Закрепить к осям": "Lock to axes",
+"На пересечение осей": "On axis crossing",
+"Одна колонна или на все пересечения осей": "One column or on all axis crossings"
 }
