@@ -1267,6 +1267,9 @@ function gridXY(A,B){ const r={x:A.b.x-A.a.x,y:A.b.y-A.a.y}, q={x:B.b.x-B.a.x,y:
 function gridCrosses(items){ const G=(items||doc.items).filter(i=>i.t==='grid'&&i.a&&i.b), R=[];
   for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const X=gridXY(G[i],G[j]); if(!X||X.t<-.02||X.t>1.02||X.u<-.02||X.u>1.02) continue; let A=G[i],B=G[j]; if(/^\d/.test(A.lab||'')&&!/^\d/.test(B.lab||'')) [A,B]=[B,A];
     R.push({x:r1(X.x),y:r1(X.y),a:A.id,b:B.id,lab:(A.lab||'?')+'-'+(B.lab||'?')}); } return R; }
+/* old outline → new outline moved/turned as a whole (same order, any start vertex): the map, or null */
+function rigidMap(O,P){ const n=O&&O.length; if(!P||P.length!==n||n<3) return null; for(let s=0;s<n;s++){ const a0=Math.atan2(O[1].y-O[0].y,O[1].x-O[0].x), a1=Math.atan2(P[(1+s)%n].y-P[s].y,P[(1+s)%n].x-P[s].x), th=a1-a0, c=Math.cos(th), sn=Math.sin(th);
+    const f=q=>{ const x=q.x-O[0].x, y=q.y-O[0].y; return {x:r3(P[s].x+x*c-y*sn),y:r3(P[s].y+x*sn+y*c)}; }; let ok=true; for(let k=0;k<n&&ok;k++){ const q=f(O[k]), t=P[(k+s)%n]; if(Math.hypot(q.x-t.x,q.y-t.y)>3) ok=false; } if(ok) return {s,f}; } return null; }
 const colKey=X=>X.a+'|'+X.b;
 function colSnapR(){ const d=colDef(); return Math.max(d.w,chimRound(d)?d.w:(d.l||d.w),26/view.scale); }
 function colXNear(w){ let best=null,bd=colSnapR(); for(const X of gridCrosses()){ const dd=Math.hypot(X.x-w.x,X.y-w.y); if(dd<=bd){ bd=dd; best=X; } } return best; }
@@ -4453,6 +4456,7 @@ function rotCenter(){ if(rotC) return rotC; const S=selIds(); let x0=1e18,y0=1e1
 function rotateItems(orig,ids,C,deg){ const r=deg*Math.PI/180, Rt=P=>rotPt(P,C,r), q90=Math.abs(deg/90-Math.round(deg/90))<1e-9;
   for(const it of doc.items){ if(!ids.has(it.id)) continue; if(rfLk(it)){ rfLkToast(); continue; } const o=orig[it.id]; if(!o) continue;
     for(const k of ['a','b','c','p']) if(o[k]&&o[k].x!==undefined) it[k]=Rt(o[k]);
+    if(it.t==='roof'){ if(o.plan&&Array.isArray(o.plan.L)) it.plan={...o.plan,L:o.plan.L.map(l=>({...l,a:Rt(l.a),b:Rt(l.b)}))}; if(o.seed) it.seed=Rt(o.seed); } /* «План кровли»: ridges and joints turn with the outline */
     if(it.t==='stair'||it.t==='roof'||it.t==='slab'||it.t==='rail'||it.t==='cab'||it.t==='ladder'||it.t==='gsm'){ it.pts=o.pts.map(Rt); if(o.holes) it.holes=o.holes.map(H=>H.map(Rt)); if(it.t==='ladder'){ it.R=o.R&&JSON.parse(JSON.stringify(o.R)); it.F=o.F&&JSON.parse(JSON.stringify(o.F)); ldXf(it,Rt); } }
     if(it.t==='text'&&o.ld) it.ld={...o.ld,pt:Rt(o.ld.pt)};
     if(it.t==='chim'||it.t==='img'||it.t==='dev'||it.t==='dxf') it.rot=r3((((o.rot||0)+deg)%360+360)%360);
@@ -5375,6 +5379,7 @@ function mirrorClone(it,A,B){ const c=JSON.parse(JSON.stringify(it));
   if(c.t==='text'&&c.ld) c.ld.pt=reflectP(c.ld.pt,A,B);
   if(c.t==='stair'){ c.pts=c.pts.map(q=>reflectP(q,A,B)); if(c.kind==='U') c.flip=!c.flip; }
   if(c.t==='roof'||c.t==='slab'||c.t==='rail'||c.t==='cab'||c.t==='ladder'||c.t==='gsm') c.pts=c.pts.map(q=>reflectP(q,A,B)); ldXf(c,q=>reflectP(q,A,B));
+  if(c.t==='roof'&&c.plan&&Array.isArray(c.plan.L)) c.plan.L=c.plan.L.map(l=>({...l,a:reflectP(l.a,A,B),b:reflectP(l.b,A,B)})); /* the roof plan mirrors with the outline */
   if(c.t==='dev'){ const al=Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI; c.rot=r3((((2*al-(c.rot||0)+180)%360)+360)%360); }
   if(c.t==='line'){ if(c.bg) c.bg=-c.bg; if(c.side) c.side=-c.side; delete c.tref; delete c.tface; }
   if(c.t==='dim'){ c.off=-(c.off||0); delete c.ra; delete c.rb; }
@@ -6837,7 +6842,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.76':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.77':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9757,7 +9762,9 @@ function syncRoofs(){ if(syncRoofs.busy) return false; syncRoofs.busy=1; let ch=
     let P=roofOutlineAt(seed,src)||roofOutlineAt(c,src);
     if(!P){ r.wk=wk; r.pk=pk; continue; }
     if(pk!==r.pk&&ptsKey(P)!==pk){ r.src='manual'; ch=true; continue; } // сдвинули и крышу, и стены, но не вместе
-    if(ptsKey(P)!==pk){ const O=r.pts, E=r.edges||[], n=O.length;
+    const RM=ptsKey(P)!==pk?rigidMap(r.pts,P):null;
+    if(RM){ const E=r.edges||[], n=P.length; r.edges=P.map((_,i)=>E[((i-RM.s)%n+n)%n]?{...E[((i-RM.s)%n+n)%n]}:{s:true,a:r.ang||30}); if(r.plan&&Array.isArray(r.plan.L)) r.plan.L=r.plan.L.map(l=>({...l,a:RM.f(l.a),b:RM.f(l.b)})); r.pts=P; ch=true; } /* the walls moved or turned as a whole: slopes and the roof plan go with them */
+    else if(ptsKey(P)!==pk){ const O=r.pts, E=r.edges||[], n=O.length;
       r.edges=P.map((A,i)=>{ const B=P[(i+1)%P.length], u=unit(A,B), m={x:(A.x+B.x)/2,y:(A.y+B.y)/2}; let bj=-1,bd=1e18;
         for(let k=0;k<n;k++){ const a=O[k], b=O[(k+1)%n], v=unit(a,b); if(u.x*v.x+u.y*v.y<0.97) continue; const d=Math.abs((m.x-a.x)*v.y-(m.y-a.y)*v.x)+0.1*Math.hypot(m.x-(a.x+b.x)/2,m.y-(a.y+b.y)/2); if(d<bd){ bd=d; bj=k; } }
         return bj>=0&&E[bj]?{...E[bj]}:{s:true,a:r.ang||30}; });
