@@ -2578,9 +2578,9 @@ function snapGeo0(ex){
 // «Орто» как полярное отслеживание: направление свободное, но рядом с 0°/45°/90°… прилипает
 const POLAR_PX=16;
 function polarRay(from,sx,sy){ const F=toS(from), vx=sx-F.x, vy=-(sy-F.y), L=Math.hypot(vx,vy); if(L<8) return null;
-  const a=Math.atan2(vy,vx), st=Math.PI/4, as=Math.round(a/st)*st, d={x:Math.cos(as),y:Math.sin(as)};
-  const t=vx*d.x+vy*d.y, perp=Math.abs(vx*d.y-vy*d.x); if(t<=0||perp>POLAR_PX) return null;
-  return {d:{x:r3(d.x*1e6)/1e6,y:r3(d.y*1e6)/1e6},t:t/view.scale}; }
+  const a=Math.atan2(vy,vx), st=Math.PI/4, C=[Math.round(a/st)*st]; if(from.da!=null) C.unshift(from.da,from.da+Math.PI); /* a dragged end also runs on along its own line (lengthen / shorten) */
+  let best=null; for(const as of C){ const d={x:Math.cos(as),y:Math.sin(as)}, t=vx*d.x+vy*d.y, perp=Math.abs(vx*d.y-vy*d.x); if(t<=0||perp>POLAR_PX) continue; if(!best||perp<best.perp-2) best={d,t,perp}; }
+  if(!best) return null; const d=best.d; return {d:{x:r3(d.x*1e6)/1e6,y:r3(d.y*1e6)/1e6},t:best.t/view.scale}; }
 // пересечение двух лучей из разных опорных точек (угол двух стен сразу ровный)
 function polarMulti(list,sx,sy){ const rs=[]; for(const Q of list){ const r=polarRay(Q,sx,sy); if(r) rs.push({Q,...r}); }
   if(!rs.length) return null; const S=q=>{const t=toS(q);return Math.hypot(t.x-sx,t.y-sy);};
@@ -3657,7 +3657,7 @@ cv.addEventListener('pointermove',e=>{
     applyRefs(M.refs,dx,dy); moveDelta={dx,dy}; redraw(); return; }
   if(press.joint){ const J=press.joint; if(!press.moved) return;
     if(!J.started){J.started=true;pushUndo();jointDrag=true;}
-    const far=J.refs.filter(([it])=>it.t==='line'&&!isArc(it)).map(([it,k])=>it[k==='a'?'b':'a']);
+    const far=J.refs.filter(([it])=>it.t==='line'&&!isArc(it)).map(([it,k])=>{ const F=it[k==='a'?'b':'a']; return J.orig?{...F,da:Math.atan2(J.orig.y-F.y,J.orig.x-F.x)}:F; }); /* a wall end also runs on along its own wall */
     const np=axisMode==='ortho'?snapPoint(p.x+J.dx,p.y+J.dy,null,{exclude:J.ex,polar:far,noGrid:true,track:true,endFirst:true}):axisMode==='free'?snapPoint(p.x+J.dx,p.y+J.dy,null,{exclude:J.ex,noGrid:true,endFirst:true}):snapPoint(p.x+J.dx,p.y+J.dy,J.orig,{exclude:J.ex,strict:true,endFirst:true});
     for(const [it,k] of J.refs) it[k]={x:np.x,y:np.y};
     for(const T of J.tj){ const X=T.X, W=T.W, Q=X[T.k==='a'?'b':'a'], u=unit(Q,T.o), v=unit(W.a,W.b), n=lft(v), A={x:W.a.x+n.x*T.s,y:W.a.y+n.y*T.s};
@@ -6784,7 +6784,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.78':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.79':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -8409,7 +8409,7 @@ function planMove(q,p){ const E=planEd; if(q.t==='tdr'){ const w=toW(p.x,p.y); i
   const pts=planPts(S,q.t!=='mv'), w=toW(p.x,p.y); /* «Выбор»: the taken vertex / line pulls the lines joined to it (the far ends stay); copy / rotate move only their own lines */ let dx=w.x-q.w0.x, dy=w.y-q.w0.y;
   if(q.t==='rot'){ const C=pts.reduce((m,x)=>({x:m.x+x.o[x.f].x/pts.length,y:m.y+x.o[x.f].y/pts.length}),{x:0,y:0}); let an=Math.atan2(w.y-C.y,w.x-C.x)-Math.atan2(q.w0.y-C.y,q.w0.x-C.x); an=Math.round(an/(Math.PI/12))*(Math.PI/12); const c=Math.cos(an), sn=Math.sin(an);
     for(const x of pts){ const v=x.o[x.f], X=v.x-C.x, Y=v.y-C.y; x.o[x.f]={x:r3(C.x+X*c-Y*sn),y:r3(C.y+X*sn+Y*c)}; } }
-  else { if(S.length===1&&S[0].k==='e'){ const l0=E.L[S[0].i], v0=l0[S[0].e], oth=l0[S[0].e==='a'?'b':'a'], mine=new Set(pts.map(x=>E.L.indexOf(x.o)+x.f)), sp=toS({x:v0.x+dx,y:v0.y+dy}), oths=[oth]; for(const x of pts){ const o=x.o, f=x.f==='a'?'b':'a'; if(o&&o[f]&&!oths.some(q=>Math.abs(q.x-o[f].x)<0.5&&Math.abs(q.y-o[f].y)<0.5)) oths.push(o[f]); } /* every line at the vertex keeps Орто — up and down too */ const z=planSnap(sp.x,sp.y,null,(i,e)=>mine.has(i+e),oths,l0.t==='c'); skAcq(z); dx=z.x-v0.x; dy=z.y-v0.y; } /* a dragged end keeps Орто to its line's other end */ else { dx=Math.round(dx/10)*10; dy=Math.round(dy/10)*10; if(axisMode==='ortho'&&q.t==='mv'&&q.h&&q.h.k==='l'&&E.L[q.h.i]){ const l0=JSON.parse(q.snap)[q.h.i], v=skV(l0.a,l0.b), Lv=skL(v); if(Lv>1){ const n={x:-v.y/Lv,y:v.x/Lv}, k=Math.round(((w.x-q.w0.x)*n.x+(w.y-q.w0.y)*n.y)/10)*10; dx=n.x*k; dy=n.y*k; } } /* Орто: a segment moves only square to itself — a vertical one sideways, a horizontal one up and down; its joined lines keep their direction */ 
+  else { if(S.length===1&&S[0].k==='e'){ const l0=E.L[S[0].i], v0=l0[S[0].e], oth=l0[S[0].e==='a'?'b':'a'], mine=new Set(pts.map(x=>E.L.indexOf(x.o)+x.f)), sp=toS({x:v0.x+dx,y:v0.y+dy}), L0=q._L0||(q._L0=JSON.parse(q.snap)), daOf=(i,e)=>{ const o=L0[i]; if(!o) return null; const f=e==='a'?'b':'a'; return Math.atan2(o[e].y-o[f].y,o[e].x-o[f].x); }, oths=[{...oth,da:daOf(S[0].i,S[0].e)}]; for(const x of pts){ const o=x.o, f=x.f==='a'?'b':'a'; if(o&&o[f]&&!oths.some(q=>Math.abs(q.x-o[f].x)<0.5&&Math.abs(q.y-o[f].y)<0.5)) oths.push({...o[f],da:daOf(E.L.indexOf(o),x.f)}); } /* each far end also guides along its own line */ /* every line at the vertex keeps Орто — up and down too */ const z=planSnap(sp.x,sp.y,null,(i,e)=>mine.has(i+e),oths,l0.t==='c'); skAcq(z); dx=z.x-v0.x; dy=z.y-v0.y; } /* a dragged end keeps Орто to its line's other end */ else { dx=Math.round(dx/10)*10; dy=Math.round(dy/10)*10; if(axisMode==='ortho'&&q.t==='mv'&&q.h&&q.h.k==='l'&&E.L[q.h.i]){ const l0=JSON.parse(q.snap)[q.h.i], v=skV(l0.a,l0.b), Lv=skL(v); if(Lv>1){ const n={x:-v.y/Lv,y:v.x/Lv}, k=Math.round(((w.x-q.w0.x)*n.x+(w.y-q.w0.y)*n.y)/10)*10; dx=n.x*k; dy=n.y*k; } } /* Орто: a segment moves only square to itself — a vertical one sideways, a horizontal one up and down; its joined lines keep their direction */ 
       if(q.t==='mv'&&q.h&&q.h.k==='l'){ /* a dragged segment lines up with the vertices around it (dashed guide); never with its own or the joined ends it pulls */
         trackGuide=null; polarGuide=null; const l0=JSON.parse(q.snap)[q.h.i], MV=pts.map(x=>({...x.o[x.f]})), isMv=v=>MV.some(m=>Math.abs(m.x-v.x)<0.5&&Math.abs(m.y-v.y)<0.5), V=[]; for(const l of E.L) for(const e of ['a','b']) if(!isMv(l[e])) V.push(l[e]); if(isLnSk(E)) for(const it of lnArcItems()){ if(it.t==='circ') V.push(it.c); else { if(!isMv(it.a)) V.push(it.a); if(!isMv(it.b)) V.push(it.b); } } /* the ends of arcs line up too */
         const s0=toS({x:0,y:0}), s1=toS({x:1000,y:0}), ppm=Math.hypot(s1.x-s0.x,s1.y-s0.y)/1000||view.scale, tol=12/ppm, v=skV(l0.a,l0.b), Lv=skL(v)||1, t={x:v.x/Lv,y:v.y/Lv};
