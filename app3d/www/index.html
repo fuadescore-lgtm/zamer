@@ -6842,7 +6842,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.77':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.78':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -7499,6 +7499,8 @@ function planGeom(r,li){ const P=r.pts, n=P.length; if(n<3||polyArea2(P)<=0) ret
     if(!top||dist(top)<10){ warn.push('у ската нет конька'); faces.push({P:F.P,pl:null}); continue; }
     const kk=(ht-zE)/dist(top); let p0=pl.find(q=>q.i===k&&Math.abs(Math.hypot(q.nx,q.ny)-kk)<1e-4); if(dup&&!p0) warn.push('у карниза '+(k+1)+' два разных ската — проведите линию до угла'); if(!p0){ p0={i:k,nx:nn.x*kk,ny:nn.y*kk,c:zE-kk*(nn.x*A.x+nn.y*A.y),dn:nn}; pl.push(p0); } /* pieces of one slope (cut by a line drawn on through it) share its plane */ faces.push({P:F.P,pl:p0}); E[k]={...E0[k],s:true,a:Math.atan(kk)*180/Math.PI};
     if(!F.fb) for(const v of F.P){ const h=hOf(v); if(h!=null&&Math.abs(p0.nx*v.x+p0.ny*v.y+p0.c-h)>30){ warn.push('скат '+(k+1)+': конёк не параллелен карнизу — скат не плоский'); break; } } }
+  { const M=new Map(); for(const f of faces){ if(!f.pl||f.cone!=null) continue; for(const v of f.P){ if(segDistPoly(O,v)<2) continue; const key=Math.round(v.x/5)+','+Math.round(v.y/5), z=f.pl.nx*v.x+f.pl.ny*v.y+f.pl.c, m=M.get(key)||[]; m.push(z); M.set(key,m); } }
+    for(const m of M.values()) if(m.length>1&&Math.max(...m)-Math.min(...m)>30){ warn.push('скаты сходятся в точке на разной высоте — ступенька на кровле: верните точку стыка на место в эскизе крыши'); break; } } /* a joint point moved off where its slopes meet */
   const flat=faces.filter(f=>!f.pl); for(const f of flat) f.pl=null;
   const H=q=>{ let bf=null,bd=Infinity; for(const f of faces){ if(!f.pl) continue; if(inPoly(f.P,q)) return f.pl.nx*q.x+f.pl.ny*q.y+f.pl.c; const d=segDistPoly(f.P,q); if(d<bd){ bd=d; bf=f; } } return bf?bf.pl.nx*q.x+bf.pl.ny*q.y+bf.pl.c:zE; };
   return {P,O,zb,th,ov,pl,H,faces:faces.filter(f=>f.pl),E,sg:1,plan:true,planWarn:[...new Set(warn)],planS:S,cones}; }
