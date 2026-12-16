@@ -7696,6 +7696,20 @@ function insHoles(rid,li){ const L=doc.levels[li], out=[]; if(!L) return out;
 function roofCuts(r){ return (r&&Array.isArray(r.cuts)?r.cuts:[]).filter(C=>C&&C.length>=3); }
 function roofCutPieces(r){ const out=[]; for(const C of roofCuts(r)){ if(isConvexPoly(C)) out.push(C); else for(const t of earcut2(C)) out.push(t); } return out; } /* convex pieces for polyMinus */
 const inCuts=(r,q)=>roofCuts(r).some(C=>inPoly(C,q));
+/* the cut as it acts: under a joined roof only where this roof is below it (the valley ends the cut) — one whole model, no gap to the upper roof;
+   elsewhere as drawn. → {P: convex pieces, ins(q), seg(A,B) parts outside, cov: joined roofs' outlines} */
+function roofCutEff(r,li){ const CS=roofCutPieces(r), none={P:[],ins:()=>false,seg:(A,B)=>[[A,B]],cov:[]}; if(!CS.length) return none;
+  const L=doc.levels[li], GB=[]; let gm=null; try{ gm=roofGeom(r,li); }catch(e){}
+  if(L) for(const B of L.items){ if(B.t!=='roof'||B.id===r.id||(r.id&&String(B.id)===String(r.id).split('#')[0])||!roofJoined(r,B)) continue; try{ GB.push(roofGeom(roofExtended(B,li),li)); }catch(e){} }
+  const conv=P=>isConvexPoly(P)?[P]:earcut2(P), clipBy=(P,Q)=>{ let cur=P; const H=ccw(Q.slice()); for(let i=0;i<H.length&&cur.length>=3;i++){ const a=H[i],b=H[(i+1)%H.length], ax=-(b.y-a.y), ay=b.x-a.x; cur=clipHalf(cur,ax,ay,-(ax*a.x+ay*a.y)); } return cur; };
+  let P=CS; if(GB.length&&gm){ const cov=[].concat(...GB.map(g=>conv(g.O))); P=[];
+    for(const c of CS){ for(const q of polyMinus(c,cov)) P.push(q); /* outside the joined roofs: as drawn */
+      for(const g of GB) for(const fs of g.faces){ if(!fs.pl) continue; for(const S of conv(fs.P)){ const A=clipBy(c,S); if(A.length<3) continue;
+        for(const fm of gm.faces){ if(!fm.pl) continue; for(const Mf of conv(fm.P)){ let B=clipBy(A,Mf); if(B.length<3) continue; B=clipHalf(B,fs.pl.nx-fm.pl.nx,fs.pl.ny-fm.pl.ny,fs.pl.c-fm.pl.c); if(B.length>=3&&Math.abs(polyArea2(B))>100) P.push(B); } } } } } }
+  const ins=q=>P.some(C=>inPoly(C,q));
+  const seg=(A,B)=>{ const ts=[0,1], d={x:B.x-A.x,y:B.y-A.y}; for(const C of P) for(let i=0;i<C.length;i++){ const Q0=C[i],Q1=C[(i+1)%C.length], e={x:Q1.x-Q0.x,y:Q1.y-Q0.y}, den=d.x*e.y-d.y*e.x; if(Math.abs(den)<1e-9) continue; const t=((Q0.x-A.x)*e.y-(Q0.y-A.y)*e.x)/den, u=((Q0.x-A.x)*d.y-(Q0.y-A.y)*d.x)/den; if(t>0&&t<1&&u>=-1e-9&&u<=1+1e-9) ts.push(t); }
+    ts.sort((a,b)=>a-b); const out=[]; for(let k=0;k<ts.length-1;k++){ if(ts[k+1]-ts[k]<1e-6) continue; const m=(ts[k]+ts[k+1])/2; if(ins({x:A.x+d.x*m,y:A.y+d.y*m})) continue; out.push([{x:A.x+d.x*ts[k],y:A.y+d.y*ts[k]},{x:A.x+d.x*ts[k+1],y:A.y+d.y*ts[k+1]}]); } return out; };
+  return {P,ins,seg,cov:GB.map(g=>g.O)}; }
 /* parts of segment AB outside the cuts */
 function segOutCuts(r,A,B){ const CS=roofCuts(r); if(!CS.length) return [[A,B]]; const ts=[0,1], d={x:B.x-A.x,y:B.y-A.y};
   for(const C of CS) for(let i=0;i<C.length;i++){ const P=C[i],Q=C[(i+1)%C.length], e={x:Q.x-P.x,y:Q.y-P.y}, den=d.x*e.y-d.y*e.x; if(Math.abs(den)<1e-9) continue; const t=((P.x-A.x)*e.y-(P.y-A.y)*e.x)/den, u=((P.x-A.x)*d.y-(P.y-A.y)*d.x)/den; if(t>0&&t<1&&u>=-1e-9&&u<=1+1e-9) ts.push(t); }
@@ -8178,17 +8192,18 @@ function wallRoofLines(M,T){ const {Lp,Rp,z1}=T, n=Lp.length, pl=(P)=>{ for(let 
   pl(Lp); pl(Rp); for(const k of [0,n-1]){ M.lines.push([[Lp[k].x,Lp[k].y,Lp[k].z],[Rp[k].x,Rp[k].y,Rp[k].z]]); for(const q of [Lp[k],Rp[k]]) if(q.z>z1+0.5) M.lines.push([[q.x,q.y,z1],[q.x,q.y,q.z]]); } }
 // щёчки: где свес одной крыши висит над скатом другой — закрыть щель от карниза до ската (как у слухового окна)
 function roofCheeks(M,r,li){ const L=doc.levels[li]; if(!L) return; const others=L.items.filter(i=>i.t==='roof'&&i!==r&&roofJoined(r,i)&&!(()=>{ try{ return roofIsWingOf(i,r,li); }catch(e){ return false; } })()); if(!others.length) return; // под свесом над пристройкой (её кровля доходит до стены) щёчки не нужны
-  let gA; try{ gA=roofGeom(roofExtended(r,li),li); }catch(e){ return; } const col=r.gc?rgbOf(r.gc,'#8f3f2c'):rgbOf(r.fc,'#b5533c').map(v=>v*.78), O=gA.O; // щёчка — как торец кровли, не серая
+  let gA; try{ gA=roofGeom(roofExtended(r,li),li); }catch(e){ return; } const col=rgbOf(r.gc,'#d9d6cf'), O=gA.P&&gA.P.length>=3?gA.P:gA.O; /* the cheek is the wall of the upper roof's part above the lower roof: on the wall line (under the overhang), wall-coloured — not hanging from the eave edge */
   const GB=[]; let zEv=Infinity; for(const q of O){ try{ zEv=Math.min(zEv,gA.H(q)); }catch(e){} }
   for(const B of others){ try{ const g=roofGeom(roofExtended(B,li),li); let top=-Infinity; for(const f of g.faces) for(const q of f.P){ try{ top=Math.max(top,g.T(q)); }catch(e){} } if(top<zEv-5) continue; /* соседняя крыша целиком ниже нашего карниза (навес под свесом) — щёчка не нужна, стык закрывает стена */ GB.push(g); }catch(e){} }
   if(!GB.length) return;
   const topB=q=>{ let z=null; for(const g of GB) if(inPoly(g.O,q)){ try{ const h=g.T(q); if(z==null||h>z) z=h; }catch(e){} } return z; };
   const so=polyArea2(O)>0?1:-1;
   const gEnd=i=>{ /* край O, параллельный фронтону (край без ската) крыши — щёчку не ставим: фронтон закрывает стена, не кровля */ const P=r.pts, E=r.edges; if(!P||!E||E.length!==P.length) return false; const A0=O[i],B0=O[(i+1)%O.length], u=unit(A0,B0); for(let k=0;k<P.length;k++){ if(E[k].s) continue; const v=unit(P[k],P[(k+1)%P.length]); if(Math.abs(u.x*v.y-u.y*v.x)>0.01) continue; const d=Math.abs((A0.x-P[k].x)*v.y-(A0.y-P[k].y)*v.x); if(d<=roofOv(r,k)+5) return true; } return false; };
+  const realWall=(a,b)=>{ const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2}; for(let lj=Math.max(0,li-1);lj<=li;lj++) for(const w of doc.levels[lj].items) if(isWall(w)&&segDistW(m,w.a,w.b)<(w.w||200)/2+60) return true; return false; }; /* a real wall stands there — no cheek */
   for(let i=0;i<O.length;i++){ if(gEnd(i)) continue; const A0=O[i],B0=O[(i+1)%O.length], Ln=Math.hypot(B0.x-A0.x,B0.y-A0.y), n=Math.max(1,Math.ceil(Ln/120)), u=unit(A0,B0), inw={x:-u.y*so*3,y:u.x*so*3};
     const pts=[]; for(let k=0;k<=n;k++){ const q={x:A0.x+(B0.x-A0.x)*k/n,y:A0.y+(B0.y-A0.y)*k/n}, qi={x:q.x+inw.x,y:q.y+inw.y}; let zu; try{ zu=gA.H(qi); }catch(e){ zu=null; } const zb=topB(qi); pts.push({q,zu,zb}); }
     for(let k=0;k<n;k++){ const a=pts[k],b=pts[k+1]; if(a.zu==null||b.zu==null||a.zb==null||b.zb==null) continue; if(a.zb>a.zu-5&&b.zb>b.zu-5) continue;
-      const za0=Math.min(a.zb,a.zu), zb0=Math.min(b.zb,b.zu); addQuad(M,[a.q.x,a.q.y,za0],[b.q.x,b.q.y,zb0],[b.q.x,b.q.y,b.zu],[a.q.x,a.q.y,a.zu],col,'wall');
+      if(realWall(a.q,b.q)) continue; const za0=Math.min(a.zb,a.zu), zb0=Math.min(b.zb,b.zu); addQuad(M,[a.q.x,a.q.y,za0],[b.q.x,b.q.y,zb0],[b.q.x,b.q.y,b.zu],[a.q.x,a.q.y,a.zu],col,'wall');
       if(a.zb<a.zu-5) M.lines.push([[a.q.x,a.q.y,za0],[b.q.x,b.q.y,zb0]]); } } }
 // значки «Соединить/Отсоединить» в местах стыка выбранной крыши с другими
 let roofJoinHits=[];
@@ -8295,13 +8310,13 @@ function extMesh(M,r,li,g,col){ const Fr=extFrame(r), Q=extQ(r).filter((q,i,A)=>
   return g; }
 function roofMesh(M,r,li){ const g=roofGeom(r,li), col=rgbOf(r.fc,'#b5533c'), zt=q=>g.T(q), zl=q=>g.H(q);
   if(isExt(r)&&!insHoles(r.id,li).length) return extMesh(M,r,li,g,col);
-  const HO=insHoles(r.id,li);
+  const HO=insHoles(r.id,li), CE=roofCutEff(r,li);
   for(const f of g.faces){ const zf=f.pl?(q=>f.pl.nx*q.x+f.pl.ny*q.y+f.pl.c):zl, zft=q=>{ const a=zf(q)+g.tvF(f), b=g.T(q); return b<a&&(g.prc||a-b<60)?b:a; }; /* at a step (gable over a lower slope) the higher face keeps its own plane — not pulled down to the lower one */
     const hs=HO.filter(H=>H.some(q=>inPoly(f.P,q))||inPoly(H,f.P[0]));
     for(const H of hs) for(let i=0;i<H.length;i++){ const A=H[i],B=H[(i+1)%H.length], m={x:(A.x+B.x)/2,y:(A.y+B.y)/2}; if(!inPoly(f.P,m)) continue; // откос проёма в кровле
       addQuad(M,[A.x,A.y,zf(A)],[B.x,B.y,zf(B)],[B.x,B.y,zft(B)],[A.x,A.y,zft(A)],col,'roof'); M.lines.push([[A.x,A.y,zft(A)],[B.x,B.y,zft(B)]]); }
-    const CP=roofCutPieces(r); for(const PC of (hs.length||CP.length?polyMinus(f.P,hs.concat(CP)):[f.P])) for(const [a,b,c] of earcut2(PC)){ addTri(M,[a.x,a.y,zft(a)],[b.x,b.y,zft(b)],[c.x,c.y,zft(c)],col,'roof'); addTri(M,[a.x,a.y,zf(a)],[c.x,c.y,zf(c)],[b.x,b.y,zf(b)],col,'roof'); }
-    for(let i=0;i<f.P.length;i++){ const A=f.P[i],B=f.P[(i+1)%f.P.length]; if(roofSplitEdge(g,f,A,B)||coneInner(g,f,A,B)) continue; for(const [a,b] of segOutCuts(r,A,B)) M.lines.push([[a.x,a.y,zft(a)],[b.x,b.y,zft(b)]]); } }
+    const CP=CE.P; for(const PC of (hs.length||CP.length?polyMinus(f.P,hs.concat(CP)):[f.P])) for(const [a,b,c] of earcut2(PC)){ addTri(M,[a.x,a.y,zft(a)],[b.x,b.y,zft(b)],[c.x,c.y,zft(c)],col,'roof'); addTri(M,[a.x,a.y,zf(a)],[c.x,c.y,zf(c)],[b.x,b.y,zf(b)],col,'roof'); }
+    for(let i=0;i<f.P.length;i++){ const A=f.P[i],B=f.P[(i+1)%f.P.length]; if(roofSplitEdge(g,f,A,B)||coneInner(g,f,A,B)) continue; for(const [a,b] of CE.seg(A,B)) M.lines.push([[a.x,a.y,zft(a)],[b.x,b.y,zft(b)]]); } }
   if(g.prc){ /* «по контуру»: край без ската — фронтон (ломаный, по профилю), если стены этого края не связаны с крышей */ const linked=doc.levels.some(Lv=>Lv.items.some(w=>isWall(w)&&w.rr&&w.rr.includes(r.id)));
     if(!linked){ const P=r.pts, n=P.length, so=polyArea2(P)>0?1:-1; for(let i=0;i<n;i++){ if(g.E[i]&&g.E[i].s) continue; let wfc=r.gc; if(!wfc){ const m={x:(P[i].x+P[(i+1)%n].x)/2,y:(P[i].y+P[(i+1)%n].y)/2}; let bd=1200; for(const Lv of doc.levels) for(const w of Lv.items) if(isWall(w)&&w.fc){ const d=segDistW(m,w.a,w.b); if(d<bd){ bd=d; wfc=w.fc; } } } const wc=rgbOf(wfc,'#d9d6cf'); const A0=P[i],B0=P[(i+1)%n], u=unit(A0,B0), L=Math.hypot(B0.x-A0.x,B0.y-A0.y), inw={x:-u.y*so*5,y:u.x*so*5}, N=Math.max(2,Math.ceil(L/150));
       for(let k=0;k<N;k++){ const a={x:A0.x+(B0.x-A0.x)*k/N,y:A0.y+(B0.y-A0.y)*k/N}, b={x:A0.x+(B0.x-A0.x)*(k+1)/N,y:A0.y+(B0.y-A0.y)*(k+1)/N}, za=zl({x:a.x+inw.x,y:a.y+inw.y}), zb2=zl({x:b.x+inw.x,y:b.y+inw.y}); if(za<=g.zb+1&&zb2<=g.zb+1) continue;
@@ -8319,16 +8334,17 @@ function roofMesh(M,r,li){ const g=roofGeom(r,li), col=rgbOf(r.fc,'#b5533c'), zt
   /* «Вырез»: its edges are clean cut ends of the roof (thickness), no overhang, no new slopes */
   for(const Cc of roofCuts(r)) for(let i=0;i<Cc.length;i++){ const A0=Cc[i],B0=Cc[(i+1)%Cc.length], L=Math.hypot(B0.x-A0.x,B0.y-A0.y); if(L<2) continue; const N=Math.max(1,Math.ceil(L/250)), u=unit(A0,B0);
     for(let k=0;k<N;k++){ const A={x:A0.x+(B0.x-A0.x)*k/N,y:A0.y+(B0.y-A0.y)*k/N}, B={x:A0.x+(B0.x-A0.x)*(k+1)/N,y:A0.y+(B0.y-A0.y)*(k+1)/N}, m={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
-      let f=null; for(const s0 of [3,-3]){ const q={x:m.x-u.y*s0,y:m.y+u.x*s0}; if(inCuts(r,q)) continue; f=faceAt(q); if(f) break; } if(!f||!inPoly(g.O,m)) continue;
+      if(CE.cov.some(O=>inPoly(O,m))) continue; /* under a joined roof the cut ends in its valley — no cut end there */
+      let f=null; for(const s0 of [3,-3]){ const q={x:m.x-u.y*s0,y:m.y+u.x*s0}; if(CE.ins(q)) continue; f=faceAt(q); if(f) break; } if(!f||!inPoly(g.O,m)) continue;
       const za=zf(f,A), zb2=zf(f,B), tv=g.tvF(f); addQuad(M,[A.x,A.y,za],[B.x,B.y,zb2],[B.x,B.y,zb2+tv],[A.x,A.y,za+tv],col,'roof'); addQuad(M,[A.x,A.y,za],[A.x,A.y,za+tv],[B.x,B.y,zb2+tv],[B.x,B.y,zb2],col,'roof'); M.lines.push([[A.x,A.y,za+tv],[B.x,B.y,zb2+tv]],[[A.x,A.y,za],[B.x,B.y,zb2]]); } }
   // торцы свеса по контуру (с изломами в местах коньков); высоты — от грани над этим куском края
   const O=g.O, so=polyArea2(O)>0?1:-1;
   for(let i=0;i<O.length;i++){ const A0=O[i],B0=O[(i+1)%O.length], u=unit(A0,B0), L=Math.hypot(B0.x-A0.x,B0.y-A0.y), inw={x:-u.y*so,y:u.x*so};
     const cut=[0,L]; for(const f of g.faces) for(const q of f.P){ const s=(q.x-A0.x)*u.x+(q.y-A0.y)*u.y, d=Math.abs((q.x-A0.x)*u.y-(q.y-A0.y)*u.x); if(d<1&&s>1&&s<L-1) cut.push(s); }
     if(g.skel){ const n2=Math.ceil(L/250); for(let k=1;k<n2;k++) cut.push(L*k/n2); }
-    for(const [a,b] of segOutCuts(r,A0,B0)) for(const q of [a,b]){ const s2=(q.x-A0.x)*u.x+(q.y-A0.y)*u.y; if(s2>0.5&&s2<L-0.5) cut.push(s2); }
+    for(const [a,b] of CE.seg(A0,B0)) for(const q of [a,b]){ const s2=(q.x-A0.x)*u.x+(q.y-A0.y)*u.y; if(s2>0.5&&s2<L-0.5) cut.push(s2); }
     cut.sort((a,b)=>a-b); for(let k=0;k<cut.length-1;k++){ if(cut[k+1]-cut[k]<0.5) continue; const A={x:A0.x+u.x*cut[k],y:A0.y+u.y*cut[k]}, B={x:A0.x+u.x*cut[k+1],y:A0.y+u.y*cut[k+1]};
-      if(inCuts(r,{x:(A.x+B.x)/2,y:(A.y+B.y)/2})) continue; /* the eave inside a «Вырез» is gone */
+      if(CE.ins({x:(A.x+B.x)/2,y:(A.y+B.y)/2})) continue; /* the eave inside a «Вырез» is gone */
       const f=faceAt({x:(A.x+B.x)/2+inw.x*3,y:(A.y+B.y)/2+inw.y*3}), za=zf(f,A), zb2=zf(f,B);
       const tv=g.tvF(f); addQuad(M,[A.x,A.y,za],[B.x,B.y,zb2],[B.x,B.y,zb2+tv],[A.x,A.y,za+tv],col,'roof'); M.lines.push([[A.x,A.y,za],[B.x,B.y,zb2]]); if(k===0||!g.skel) M.lines.push([[A.x,A.y,za],[A.x,A.y,za+tv]]); } }
   if(false){  // (старые фронтоны отдельным телом — теперь стены сами доходят до крыши, см. wallRoofTop)
@@ -9498,10 +9514,10 @@ function roofSetEdgeH(r,li,i,k,zAbs){ const top=!!doc.settings.rhTop, I0=roofFac
   if(H){ const er=ridgeSetZ(r,H,zt+th); if(er) return er; return null; }
   if(I0.shared&&r.type!=='shed'){ if(!roofSetTop(r,zt+th)) return 'уклон получится больше 80° или меньше 1°'; return null; }
   return setHiFace(i,zt,I0.zmin); } finally{ if(hadFix){ try{ const g=roofGeom(r,li); let m=-1e18; for(const f of g.faces) for(const q of f.P) m=Math.max(m,g.H(q)); r.fixT=r1(m+g.th); }catch(e){} } } }
-function drawRoof(it,sel){ const CS=roofCuts(it); if(!CS.length||(planEd&&planEd.id===it.id)) return drawRoof0(it,sel);
+function drawRoof(it,sel){ if(!roofCuts(it).length||(planEd&&planEd.id===it.id)) return drawRoof0(it,sel); let CE; try{ CE=roofCutEff(roofExtended(it,doc.curLv),doc.curLv); }catch(e){ return drawRoof0(it,sel); } const CS=CE.P;
   ctx.save(); ctx.beginPath(); ctx.rect(-1e6,-1e6,2e6,2e6); for(const C of CS){ const Q=C.map(toS); ctx.moveTo(Q[0].x,Q[0].y); for(let k=1;k<Q.length;k++) ctx.lineTo(Q[k].x,Q[k].y); ctx.closePath(); } ctx.clip('evenodd'); /* nothing of the roof inside a «Вырез» */
   try{ drawRoof0(it,sel); } finally{ ctx.restore(); }
-  ctx.save(); ctx.strokeStyle=sel?C.sel:'#f08c00'; ctx.lineWidth=1.4; ctx.setLineDash([7,4]); for(const C of CS){ poly(C.map(toS)); ctx.stroke(); } ctx.restore(); }
+  ctx.save(); ctx.strokeStyle=sel?C.sel:'#f08c00'; ctx.lineWidth=1.4; ctx.setLineDash([7,4]); for(const Cc of roofCuts(it)) for(let k=0;k<Cc.length;k++){ const A=Cc[k],B=Cc[(k+1)%Cc.length]; if(CE.cov.some(O=>inPoly(O,{x:(A.x+B.x)/2,y:(A.y+B.y)/2}))) continue; line(toS(A),toS(B)); } ctx.restore(); }
 function drawRoof0(it,sel){ if(planEd&&planEd.id===it.id) return; /* being edited as lines */ let R; try{ R=roofPlan(it); }catch(e){ drawRoofBad(it,sel); return; } const g=R.g; ctx.save(); const UP=roofUnionPlan(), ul=UP&&UP.has(it.id)?UP.get(it.id):null;
   ctx.strokeStyle=sel?C.sel:C.ink; ctx.lineWidth=sel?2:1.4; poly(g.O.map(toS)); ctx.globalAlpha=.08; ctx.fillStyle=sel?C.sel:'#b5533c'; ctx.fill(); ctx.globalAlpha=1; if(!ul) ctx.stroke();
   ctx.lineWidth=1.2; if(ul){ ctx.lineWidth=sel?2:1.3; for(const [a,b] of ul) line(toS(a),toS(b)); } else for(const [a,b] of R.ridges) line(toS(a),toS(b));
@@ -12515,7 +12531,7 @@ function vedSlabs(){ const rows=[]; let n=0, S={g:0,h:0,v:0};
     rows,foot:[['Итого','','','',vr(S.g/1e6,2),vr(S.h/1e6,2),vr((S.g-S.h)/1e6,2),'',vr(S.v/1e9,3)]]}; }
 // ----- кровля: грани, линии (карниз, конёк, рёбра, ендовы, фронтоны) -----
 function vRoofFaces(r,li){ let g; const sv=doc.curLv; doc.curLv=li; try{ g=roofGeom(roofExtended(r,li),li); } catch(e){ return null; } finally{ doc.curLv=sv; }
-  const CP=roofCutPieces(r), apOf=P=>CP.length?polyMinus(P,CP).reduce((m,q)=>m+Math.abs(polyArea2(q)),0):Math.abs(polyArea2(P)); /* «Вырез» is not roofing */
+  const CP=roofCutEff(roofExtended(r,li),li).P, apOf=P=>CP.length?polyMinus(P,CP).reduce((m,q)=>m+Math.abs(polyArea2(q)),0):Math.abs(polyArea2(P)); /* «Вырез» is not roofing */
   const F=g.faces.filter(f=>f.P&&f.P.length>=3).map(f=>{ const pl=f.pl, k=pl?Math.hypot(pl.nx,pl.ny):0, ap=apOf(f.P); return {P:f.P,pl,k,Ap:ap,A:ap*Math.sqrt(1+k*k),ang:Math.atan(k)/D2R,z:q=>pl?pl.nx*q.x+pl.ny*q.y+pl.c:0}; });
   return {g,F}; }
 function vRoofLines(F){ const L={eave:0,ridge:0,hip:0,valley:0,rake:0,brk:0,ridges:[],hips:[],valleys:[],brks:[]}, seg=[];
