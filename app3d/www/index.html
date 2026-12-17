@@ -6843,7 +6843,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.81':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.82':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -7767,7 +7767,7 @@ function roofCutEff(r,li){ const CS=roofCutPieces(r), none={P:[],ins:()=>false,s
         for(const fm of gm.faces){ if(!fm.pl) continue; for(const Mf of conv(fm.P)){ let B=clipBy(A,Mf); if(B.length<3) continue; B=clipHalf(B,fs.pl.nx-fm.pl.nx,fs.pl.ny-fm.pl.ny,fs.pl.c-fm.pl.c); if(B.length>=3&&Math.abs(polyArea2(B))>100) P.push(B); } } } } } }
   const ins=q=>P.some(C=>inPoly(C,q));
   const seg=(A,B)=>{ const ts=[0,1], d={x:B.x-A.x,y:B.y-A.y}; for(const C of P) for(let i=0;i<C.length;i++){ const Q0=C[i],Q1=C[(i+1)%C.length], e={x:Q1.x-Q0.x,y:Q1.y-Q0.y}, den=d.x*e.y-d.y*e.x; if(Math.abs(den)<1e-9) continue; const t=((Q0.x-A.x)*e.y-(Q0.y-A.y)*e.x)/den, u=((Q0.x-A.x)*d.y-(Q0.y-A.y)*d.x)/den; if(t>0&&t<1&&u>=-1e-9&&u<=1+1e-9) ts.push(t); }
-    ts.sort((a,b)=>a-b); const out=[]; for(let k=0;k<ts.length-1;k++){ if(ts[k+1]-ts[k]<1e-6) continue; const m=(ts[k]+ts[k+1])/2; if(ins({x:A.x+d.x*m,y:A.y+d.y*m})) continue; out.push([{x:A.x+d.x*ts[k],y:A.y+d.y*ts[k]},{x:A.x+d.x*ts[k+1],y:A.y+d.y*ts[k+1]}]); } return out; };
+    ts.sort((a,b)=>a-b); const out=[]; for(let k=0;k<ts.length-1;k++){ if(ts[k+1]-ts[k]<1e-6) continue; const m=(ts[k]+ts[k+1])/2, M0={x:A.x+d.x*m,y:A.y+d.y*m}, dl=Math.hypot(d.x,d.y)||1, nn={x:-d.y/dl*5,y:d.x/dl*5}; if(ins(M0)||(ins({x:M0.x+nn.x,y:M0.y+nn.y})&&ins({x:M0.x-nn.x,y:M0.y-nn.y}))) continue; /* on the border of two cut pieces — gone too */ out.push([{x:A.x+d.x*ts[k],y:A.y+d.y*ts[k]},{x:A.x+d.x*ts[k+1],y:A.y+d.y*ts[k+1]}]); } return out; };
   return {P,ins,seg,cov:GB.map(g=>g.O)}; }
 /* parts of segment AB outside the cuts */
 function segOutCuts(r,A,B){ const CS=roofCuts(r); if(!CS.length) return [[A,B]]; const ts=[0,1], d={x:B.x-A.x,y:B.y-A.y};
@@ -8403,7 +8403,7 @@ function roofMesh(M,r,li){ const g=roofGeom(r,li), col=rgbOf(r.fc,'#b5533c'), zt
     if(g.skel){ const n2=Math.ceil(L/250); for(let k=1;k<n2;k++) cut.push(L*k/n2); }
     for(const [a,b] of CE.seg(A0,B0)) for(const q of [a,b]){ const s2=(q.x-A0.x)*u.x+(q.y-A0.y)*u.y; if(s2>0.5&&s2<L-0.5) cut.push(s2); }
     cut.sort((a,b)=>a-b); for(let k=0;k<cut.length-1;k++){ if(cut[k+1]-cut[k]<0.5) continue; const A={x:A0.x+u.x*cut[k],y:A0.y+u.y*cut[k]}, B={x:A0.x+u.x*cut[k+1],y:A0.y+u.y*cut[k+1]};
-      if(CE.ins({x:(A.x+B.x)/2,y:(A.y+B.y)/2})) continue; /* the eave inside a «Вырез» is gone */
+      if(CE.ins({x:(A.x+B.x)/2,y:(A.y+B.y)/2})||CE.ins({x:(A.x+B.x)/2+inw.x*5,y:(A.y+B.y)/2+inw.y*5})) continue; /* the eave inside a «Вырез» is gone (tested just inside: the cut may end exactly on the eave) */
       const f=faceAt({x:(A.x+B.x)/2+inw.x*3,y:(A.y+B.y)/2+inw.y*3}), za=zf(f,A), zb2=zf(f,B);
       const tv=g.tvF(f); addQuad(M,[A.x,A.y,za],[B.x,B.y,zb2],[B.x,B.y,zb2+tv],[A.x,A.y,za+tv],col,'roof'); M.lines.push([[A.x,A.y,za],[B.x,B.y,zb2]]); if(k===0||!g.skel) M.lines.push([[A.x,A.y,za],[A.x,A.y,za+tv]]); } }
   if(false){  // (старые фронтоны отдельным телом — теперь стены сами доходят до крыши, см. wallRoofTop)
