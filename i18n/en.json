@@ -6016,5 +6016,7 @@
 "Одна колонна или на все пересечения осей": "One column or on all axis crossings",
 "Вспомогательная": "Construction",
 "Вспомогательная линия (бесконечная, пунктир)": "Construction line (endless, dashed)",
-"Вспомогат.": "Construct."
+"Вспомогат.": "Construct.",
+"Вырез": "Cut-out",
+"Вырез не замкнут — соедините концы линий выреза": "The cut-out is not closed — join the ends of its lines"
 }
