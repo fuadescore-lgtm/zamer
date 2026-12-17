@@ -4119,7 +4119,7 @@ function buildRefs(attach,SEL,all){ SEL=SEL||moveSel; if(!all&&[...SEL].some(id=
     if(it.t==='prim'){ if(it.k==='sweep'&&it.pts) it.pts.forEach((q,i)=>{ refs.push({it,k:i,arr:true,o:{...q}}); }); else add(it,'p'); for(const s2 of doc.items) if(s2.t==='solar'&&s2.prim===it.id&&!SEL.has(s2.id)){ add(s2,'p'); if(s2.fq) add(s2,'fq'); } continue; }
     if(it.t==='tree'||it.t==='fnd'&&it.p){ add(it,'p'); continue; }
     if(it.t==='fnd'&&it.col) continue;
-    if(it.t==='stair'||it.t==='roof'||it.t==='slab'||it.t==='rail'||it.t==='cab'||it.t==='ladder'||it.t==='gsm'){ it.pts.forEach((q,i)=>{ const r={it,k:i,arr:true,o:{...q}}; refs.push(r); }); if(it.t==='ladder'&&it.R) refs.push({it,k:'_R',o:{x:0,y:0},rf:JSON.stringify({R:it.R,F:it.F})}); /* a 3D ladder: its route and planes go along */ if(it.t==='roof'&&it.plan&&Array.isArray(it.plan.L)) for(const l of it.plan.L) for(const k of ['a','b']) if(l[k]) refs.push({it:l,k,o:{...l[k]}}); /* «План кровли» lines move with the roof */ continue; }
+    if(it.t==='stair'||it.t==='roof'||it.t==='slab'||it.t==='rail'||it.t==='cab'||it.t==='ladder'||it.t==='gsm'){ it.pts.forEach((q,i)=>{ const r={it,k:i,arr:true,o:{...q}}; refs.push(r); }); if(it.t==='ladder'&&it.R) refs.push({it,k:'_R',o:{x:0,y:0},rf:JSON.stringify({R:it.R,F:it.F})}); /* a 3D ladder: its route and planes go along */ if(it.t==='roof'&&it.plan&&Array.isArray(it.plan.L)) for(const l of it.plan.L) for(const k of ['a','b']) if(l[k]) refs.push({it:l,k,o:{...l[k]}}); /* «План кровли» lines move with the roof */ if(it.t==='roof'&&Array.isArray(it.cuts)) for(const C of it.cuts) C.forEach((q,i)=>refs.push({it:C,k:i,o:{...q}})); /* «Вырез» too */ continue; }
     if(it.t==='text'||it.t==='chim'||it.t==='img'||it.t==='dev'||isIns(it)){ add(it,'p'); if(it.fq) add(it,'fq'); } else if(it.t==='circ') add(it,'c'); else { add(it,'a'); add(it,'b'); if(it.t==='line'&&(!it.g||it.g===editGrp)){ pts.push({...it.a,g:it.g,W:it,k:'a'},{...it.b,g:it.g,W:it,k:'b'}); if(!it.g) movL.push(it); } } }
   if(attach){
     for(const it of doc.items){ if(SEL.has(it.id)||(it.t!=='line'&&it.t!=='dim')) continue;
@@ -4390,7 +4390,7 @@ function scaleItems(orig,ids,B,k){ const S=q=>({x:r3(B.x+(q.x-B.x)*k),y:r3(B.y+(
     if(isHole(it)){ if(ids.has(it.wall)&&o.pos!=null) it.pos=r3(o.pos*k); continue; } if(!ids.has(it.id)||rfLk(it)) continue;
     for(const key of ['a','b','c','p','fq']) if(o[key]&&o[key].x!==undefined) it[key]=S(o[key]);
     if(Array.isArray(o.pts)) it.pts=o.pts.map(q=>({...q,...S(q)})); if(Array.isArray(o.holes)) it.holes=o.holes.map(H=>H.map(q=>({...q,...S(q)})));
-    if(o.plan&&Array.isArray(o.plan.L)) it.plan={...o.plan,L:o.plan.L.map(l=>({...l,a:S(l.a),b:S(l.b)}))};
+    if(o.plan&&Array.isArray(o.plan.L)) it.plan={...o.plan,L:o.plan.L.map(l=>({...l,a:S(l.a),b:S(l.b)}))}; if(Array.isArray(o.cuts)) it.cuts=o.cuts.map(C=>C.map(S));
     if(o.ld&&o.ld.pt) it.ld={...o.ld,pt:S(o.ld.pt)};
     if(it.t==='circ'&&o.r) it.r=r3(o.r*k); if(it.t==='prim'&&!o.pts){ if(o.w) it.w=r3(o.w*k); if(o.l) it.l=r3(o.l*k); }
     if(it.t==='roof'){ it.src='manual'; delete it.seed; } if(it.t==='dim'){ delete it.ra; delete it.rb; } } }
@@ -4456,7 +4456,7 @@ function rotCenter(){ if(rotC) return rotC; const S=selIds(); let x0=1e18,y0=1e1
 function rotateItems(orig,ids,C,deg){ const r=deg*Math.PI/180, Rt=P=>rotPt(P,C,r), q90=Math.abs(deg/90-Math.round(deg/90))<1e-9;
   for(const it of doc.items){ if(!ids.has(it.id)) continue; if(rfLk(it)){ rfLkToast(); continue; } const o=orig[it.id]; if(!o) continue;
     for(const k of ['a','b','c','p']) if(o[k]&&o[k].x!==undefined) it[k]=Rt(o[k]);
-    if(it.t==='roof'){ if(o.plan&&Array.isArray(o.plan.L)) it.plan={...o.plan,L:o.plan.L.map(l=>({...l,a:Rt(l.a),b:Rt(l.b)}))}; if(o.seed) it.seed=Rt(o.seed); } /* «План кровли»: ridges and joints turn with the outline */
+    if(it.t==='roof'){ if(Array.isArray(o.cuts)) it.cuts=o.cuts.map(C=>C.map(q=>{ const v=Rt(q); return {x:r3(v.x),y:r3(v.y)}; })); if(o.plan&&Array.isArray(o.plan.L)) it.plan={...o.plan,L:o.plan.L.map(l=>({...l,a:Rt(l.a),b:Rt(l.b)}))}; if(o.seed) it.seed=Rt(o.seed); } /* «План кровли»: ridges and joints turn with the outline */
     if(it.t==='stair'||it.t==='roof'||it.t==='slab'||it.t==='rail'||it.t==='cab'||it.t==='ladder'||it.t==='gsm'){ it.pts=o.pts.map(Rt); if(o.holes) it.holes=o.holes.map(H=>H.map(Rt)); if(it.t==='ladder'){ it.R=o.R&&JSON.parse(JSON.stringify(o.R)); it.F=o.F&&JSON.parse(JSON.stringify(o.F)); ldXf(it,Rt); } }
     if(it.t==='text'&&o.ld) it.ld={...o.ld,pt:Rt(o.ld.pt)};
     if(it.t==='chim'||it.t==='img'||it.t==='dev'||it.t==='dxf') it.rot=r3((((o.rot||0)+deg)%360+360)%360);
@@ -5165,7 +5165,7 @@ function ldXf(it,m){ if(!it||it.t!=='ladder'||!Array.isArray(it.R)) return; /* o
   const vk=v=>{ if(!v||v==='p'||!ELEVD[v.slice(3)]) return v; const f=ELEVD[v.slice(3)].f, g=V(f.x*1000,f.y*1000); let bk=null, bd=-2; for(const k in ELEVD){ const e=ELEVD[k].f, d=(e.x*g[0]+e.y*g[1])/1000; if(d>bd){ bd=d; bk=k; } } return 'ev:'+bk; };
   if(Array.isArray(it.R)){ it.R=it.R.map(q=>{ const p=m(q); return {...q,x:r1(p.x),y:r1(p.y),v:vk(q.v)}; }); it._rf=1; ldReFSoon(); }
   if(Array.isArray(it.F)) it.F=it.F.map(f=>{ const T=(f.T||[]).map(t=>t.map(q=>{ const p=m({x:q[0],y:q[1]}); return [r1(p.x),r1(p.y),q[2]]; })), g=V(f.n[0]*1000,f.n[1]*1000), n=[Math.round(g[0]/1000*1e6)/1e6,Math.round(g[1]/1000*1e6)/1e6,f.n[2]], q0=T[0]&&T[0][0]; return {...f,T,n,d:q0?r1(n[0]*q0[0]+n[1]*q0[1]+n[2]*q0[2]):f.d}; }); }
-function shiftItem(it,dx,dy){ ldXf(it,q=>({x:q.x+dx,y:q.y+dy})); for(const k of ['a','b','p','c','fq']) if(it[k]&&typeof it[k].x==='number') it[k]={x:r3(it[k].x+dx),y:r3(it[k].y+dy)}; if(Array.isArray(it.pts)) it.pts=it.pts.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)})); if(Array.isArray(it.holes)) it.holes=it.holes.map(H=>H.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)}))); if(it.ld&&it.ld.pt) it.ld.pt={x:r3(it.ld.pt.x+dx),y:r3(it.ld.pt.y+dy)}; if(it.t==='roof'){ if(it.plan&&Array.isArray(it.plan.L)) for(const l of it.plan.L) for(const k of ['a','b']) if(l[k]) l[k]={...l[k],x:r3(l[k].x+dx),y:r3(l[k].y+dy)}; /* «План кровли»: ridges and joints go with the outline */ it.src='manual'; delete it.seed; delete it.wk; delete it.pk; } }
+function shiftItem(it,dx,dy){ ldXf(it,q=>({x:q.x+dx,y:q.y+dy})); for(const k of ['a','b','p','c','fq']) if(it[k]&&typeof it[k].x==='number') it[k]={x:r3(it[k].x+dx),y:r3(it[k].y+dy)}; if(Array.isArray(it.pts)) it.pts=it.pts.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)})); if(Array.isArray(it.holes)) it.holes=it.holes.map(H=>H.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)}))); if(it.ld&&it.ld.pt) it.ld.pt={x:r3(it.ld.pt.x+dx),y:r3(it.ld.pt.y+dy)}; if(it.t==='roof'){ if(Array.isArray(it.cuts)) it.cuts=it.cuts.map(C=>C.map(q=>({x:r3(q.x+dx),y:r3(q.y+dy)}))); if(it.plan&&Array.isArray(it.plan.L)) for(const l of it.plan.L) for(const k of ['a','b']) if(l[k]) l[k]={...l[k],x:r3(l[k].x+dx),y:r3(l[k].y+dy)}; /* «План кровли»: ridges and joints go with the outline */ it.src='manual'; delete it.seed; delete it.wk; delete it.pk; } }
 
 // ---------- фильтр выбора и общая правка группы одной категории ----------
 // ---------- «⧉ N»: выбор среди наложенных элементов (план, 3D, фасады) ----------
@@ -5379,6 +5379,7 @@ function mirrorClone(it,A,B){ const c=JSON.parse(JSON.stringify(it));
   if(c.t==='text'&&c.ld) c.ld.pt=reflectP(c.ld.pt,A,B);
   if(c.t==='stair'){ c.pts=c.pts.map(q=>reflectP(q,A,B)); if(c.kind==='U') c.flip=!c.flip; }
   if(c.t==='roof'||c.t==='slab'||c.t==='rail'||c.t==='cab'||c.t==='ladder'||c.t==='gsm') c.pts=c.pts.map(q=>reflectP(q,A,B)); ldXf(c,q=>reflectP(q,A,B));
+  if(c.t==='roof'&&Array.isArray(c.cuts)) c.cuts=c.cuts.map(C=>ccw(C.map(q=>reflectP(q,A,B))));
   if(c.t==='roof'&&c.plan&&Array.isArray(c.plan.L)) c.plan.L=c.plan.L.map(l=>({...l,a:reflectP(l.a,A,B),b:reflectP(l.b,A,B)})); /* the roof plan mirrors with the outline */
   if(c.t==='dev'){ const al=Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI; c.rot=r3((((2*al-(c.rot||0)+180)%360)+360)%360); }
   if(c.t==='line'){ if(c.bg) c.bg=-c.bg; if(c.side) c.side=-c.side; delete c.tref; delete c.tface; }
@@ -6842,7 +6843,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.80':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.81':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9802,7 +9803,7 @@ function syncRoofs(){ if(syncRoofs.busy) return false; syncRoofs.busy=1; let ch=
     if(!P){ r.wk=wk; r.pk=pk; continue; }
     if(pk!==r.pk&&ptsKey(P)!==pk){ r.src='manual'; ch=true; continue; } // сдвинули и крышу, и стены, но не вместе
     const RM=ptsKey(P)!==pk?rigidMap(r.pts,P):null;
-    if(RM){ const E=r.edges||[], n=P.length; r.edges=P.map((_,i)=>E[((i-RM.s)%n+n)%n]?{...E[((i-RM.s)%n+n)%n]}:{s:true,a:r.ang||30}); if(r.plan&&Array.isArray(r.plan.L)) r.plan.L=r.plan.L.map(l=>({...l,a:RM.f(l.a),b:RM.f(l.b)})); r.pts=P; ch=true; } /* the walls moved or turned as a whole: slopes and the roof plan go with them */
+    if(RM){ const E=r.edges||[], n=P.length; r.edges=P.map((_,i)=>E[((i-RM.s)%n+n)%n]?{...E[((i-RM.s)%n+n)%n]}:{s:true,a:r.ang||30}); if(r.plan&&Array.isArray(r.plan.L)) r.plan.L=r.plan.L.map(l=>({...l,a:RM.f(l.a),b:RM.f(l.b)})); if(Array.isArray(r.cuts)) r.cuts=r.cuts.map(C=>C.map(RM.f)); r.pts=P; ch=true; } /* the walls moved or turned as a whole: slopes and the roof plan go with them */
     else if(ptsKey(P)!==pk){ const O=r.pts, E=r.edges||[], n=O.length;
       r.edges=P.map((A,i)=>{ const B=P[(i+1)%P.length], u=unit(A,B), m={x:(A.x+B.x)/2,y:(A.y+B.y)/2}; let bj=-1,bd=1e18;
         for(let k=0;k<n;k++){ const a=O[k], b=O[(k+1)%n], v=unit(a,b); if(u.x*v.x+u.y*v.y<0.97) continue; const d=Math.abs((m.x-a.x)*v.y-(m.y-a.y)*v.x)+0.1*Math.hypot(m.x-(a.x+b.x)/2,m.y-(a.y+b.y)/2); if(d<bd){ bd=d; bj=k; } }
