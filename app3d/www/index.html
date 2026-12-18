@@ -983,11 +983,11 @@ let C={}; let copyHi=null; // только что сделанная копия 
 
 // снимок для ↶/↷: все уровни (картинки-подложки по ссылке, чтобы не копировать мегабайты)
 const imgSrcCache=new Map();
-function snapshot(){ return JSON.stringify({levels:doc.levels,cur:doc.curLv,pts:chain.pts,ids:chain.ids,north:doc.north||null,lay:doc.settings&&doc.settings.ved&&doc.settings.ved.lay||null},function(k,v){ if(k==='src'&&this&&this.t==='img'&&typeof v==='string'&&v.length>200){ imgSrcCache.set(this.id,v); return '@img:'+this.id; } return v; }); }
+function snapshot(){ return JSON.stringify({levels:doc.levels,cur:doc.curLv,pts:chain.pts,ids:chain.ids,north:doc.north||null,lay:doc.settings&&doc.settings.ved&&doc.settings.ved.lay||null,vw:doc.settings&&doc.settings.vw||null},function(k,v){ if(k==='src'&&this&&this.t==='img'&&typeof v==='string'&&v.length>200){ imgSrcCache.set(this.id,v); return '@img:'+this.id; } return v; }); }
 function pushUndo(){ if(ENT&&ENT.on&&ENT.mode==='view'){ entPay('edit'); throw entStop(); } /* view only: no edits */ if(ME_U){ if(ME_U.pushed) return; ME_U.pushed=true; } undoS.push(snapshot()); if(undoS.length>150) undoS.shift(); redoS=[]; syncTop();}
 function restore(s){const o=JSON.parse(s,function(k,v){ return k==='src'&&typeof v==='string'&&v.startsWith('@img:')?(imgSrcCache.get(v.slice(5))||''):v; });
   if(o.levels){ doc.levels=o.levels; const c0=doc.curLv; if(o.cur>=0&&o.cur<doc.levels.length) doc.curLv=o.cur; else if(!(doc.curLv>=0&&doc.curLv<doc.levels.length)) doc.curLv=Math.min(o.cur||0,doc.levels.length-1); if(doc.curLv!==c0){ selId=null; moveSel.clear(); editGrp=null; editLine=null; roofEd=null; stEd=null; } renderLevels(); } else doc.items=o.items; // ↶ возвращает и на тот этаж, где была правка
-  if('north' in o){ if(o.north) doc.north=o.north; else delete doc.north; } if('lay' in o&&doc.settings&&doc.settings.ved){ if(o.lay) doc.settings.ved.lay=o.lay; else delete doc.settings.ved.lay; try{ strTouch(); strMapC=null; }catch(_){} } /* ↶ возвращает и стринги */ /* ↶ возвращает и север (угол, способ, склонение) */
+  if('north' in o){ if(o.north) doc.north=o.north; else delete doc.north; } if('lay' in o&&doc.settings&&doc.settings.ved){ if(o.lay) doc.settings.ved.lay=o.lay; else delete doc.settings.ved.lay; try{ strTouch(); strMapC=null; }catch(_){} } /* ↶ возвращает и стринги */ if('vw' in o&&doc.settings){ if(o.vw) doc.settings.vw=o.vw; else delete doc.settings.vw; viewRefresh(); } /* undo also restores «Настроить вид» */ /* ↶ возвращает и север (угол, способ, склонение) */
   chain.pts=o.pts||[]; chain.ids=o.ids||[]; selJoint=null;
   if(selId&&!doc.items.some(i=>i.id===selId)) selId=null;
   moveSel=new Set([...moveSel].filter(id=>doc.items.some(i=>i.id===id))); persist(); panelKey=''; syncPanel(); redraw(); syncTop();}
@@ -6860,7 +6860,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.83':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.84':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
