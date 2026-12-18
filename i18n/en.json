@@ -6018,5 +6018,16 @@
 "Вспомогательная линия (бесконечная, пунктир)": "Construction line (endless, dashed)",
 "Вспомогат.": "Construct.",
 "Вырез": "Cut-out",
-"Вырез не замкнут — соедините концы линий выреза": "The cut-out is not closed — join the ends of its lines"
+"Вырез не замкнут — соедините концы линий выреза": "The cut-out is not closed — join the ends of its lines",
+"Свой цвет": "Own colour",
+"Прозрачность": "Transparency",
+"0 — сплошная": "0 — solid",
+"Цвет кабеля на плане и в 3D": "Cable colour on the plan and in 3D",
+"Авто (по типу)": "Auto (by type)",
+"Прозрачность в 3D": "Transparency in 3D",
+"Настроить вид…": "Set up view…",
+"Настроить вид": "Set up view",
+"Цвет и прозрачность по категориям для каждого режима": "Colour and transparency by category for each mode",
+"По умолчанию": "Default",
+"Колонны и балки": "Columns and beams"
 }
