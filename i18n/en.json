@@ -6031,5 +6031,9 @@
 "По умолчанию": "Default",
 "Колонны и балки": "Columns and beams",
 "Остальное — на виде «План»": "The rest — in the “Plan” view",
-"Этот инструмент — на виде «План»": "This tool works in the “Plan” view"
+"Этот инструмент — на виде «План»": "This tool works in the “Plan” view",
+"Аннотации · эскиз": "Annotations · sketch",
+"Не соответствует: угол 0…90°": "Invalid: angle 0…90°",
+"Не соответствует: угол 0…180°": "Invalid: angle 0…180°",
+"Не соответствует: линии параллельны — угла нет": "Invalid: the lines are parallel — no angle"
 }
