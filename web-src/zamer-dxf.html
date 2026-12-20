@@ -3948,6 +3948,9 @@ function closeInline(apply){
     return; }
   if(it0&&it0.t==='slab'&&h.kind==='slH'){ let v=parseNum(ied.value); if(isNaN(v)||Math.abs(v-h.val)<0.0005){ redraw(); return; } if(Math.abs(v)<100) v*=1000; /* the slab mark: the whole slab moves by the difference */
     const off=r1((it0.off||0)+v-h.val*1000); if(!(Math.abs(off)<=20000)){ toast('Не соответствует: смещение ±20000 мм',true); redraw(); return; } pushUndo(); it0.off=off; persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); return; }
+  /* roof by profile: a typed slope moves the upper end of that part (the neighbour keeps its slope); a typed eave height lifts the whole roof */
+  if(it0&&isExt(it0)&&h.kind==='rfA'){ const v=parseNum(ied.value); if(isNaN(v)||Math.abs(v-h.val)<0.05){ redraw(); return; } if(!(v>=1&&v<=80)){ toast('Не соответствует: уклон 1…80°'); redraw(); return; } const er=extSetAng(it0,h.i,v); if(er) toast('Не соответствует: '+er,true); panelKey=''; syncPanel(); redraw(); viewRefresh(); return; }
+  if(it0&&isExt(it0)&&h.kind==='rfH'){ let v=parseNum(ied.value); if(isNaN(v)||Math.abs(v-h.val)<0.0005){ redraw(); return; } if(Math.abs(v)<100) v*=1000; const dz=v-h.val*1000; roofChange(it0,x=>{ x.bo=r3((x.bo||0)+dz); }); panelKey=''; syncPanel(); redraw(); viewRefresh(); return; }
   if(it0&&it0.t==='roof'&&h.kind==='rfH'&&h.e==='rg'&&isPR(it0)&&it0.main!=null){ toast('Высоту конька задаёт главный скат ★ — его уклон и длина по скату',true); redraw(); return; }
   if(it0&&it0.t==='roof'&&h.kind==='rfH'&&h.e==='rg'&&it0.plan&&it0.plan.L&&it0.plan.L.length){ let v=parseNum(ied.value); if(isNaN(v)||Math.abs(v-h.val)<0.0005){ redraw(); return; } if(Math.abs(v)<100) v*=1000; const Z=v+zRefE()-(doc.settings.rhTop?roofThV(it0):0), li=roofLi(it0), zE=roofBase(it0,li), H=ridgeList(it0).find(q=>q.key===h.key);
     if(!H||!(Z-zE>50)){ toast('Не соответствует: конёк выше карниза'); redraw(); return; } pushUndo(); let c=0; for(const l of it0.plan.L) if(l.t==='r'&&segDistW({x:(l.a.x+l.b.x)/2,y:(l.a.y+l.b.y)/2},H.seg[0],H.seg[1])<5){ l.h=r1(Z-zE); c++; } planSync(it0); persist(); toast(c?'Конёк '+fmtElev(v):'Конёк не найден',true); panelKey=''; syncPanel(); redraw(); viewRefresh(); return; }
@@ -6809,7 +6812,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.86':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.87':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -8391,7 +8394,7 @@ function roofMesh(M,r,li){ const g=roofGeom(r,li), col=rgbOf(r.fc,'#b5533c'), zt
 function extCurved(r){ if(!isExt(r)) return false; const sk=r.ext.sk; if(sk&&sk.ents&&sk.ents.some(e=>e.k==='S'||e.k==='A'||e.r>0)) return true; const Q=r.ext.pts; if(Q.length<6) return false; let mx=0; const ang=(a,b)=>Math.atan2(b.z-a.z,b.s-a.s)*180/Math.PI; for(let i=1;i<Q.length-1;i++) mx=Math.max(mx,Math.abs(ang(Q[i],Q[i+1])-ang(Q[i-1],Q[i]))); return mx<=12; }
 function roofPlan(r){ if(isExt(r)){ const g=roofGeom(r), ridges=[], arrows=[], F=g.faces, cur=extCurved(r); // изломы профиля — линии; стрелки уклона — не гуще 6 и только у заметных участков
     for(let i=0;i<F.length-1;i++){ if(Math.abs(g.E[i].a-g.E[i+1].a)>12||((F[i].pl.dn.x*F[i+1].pl.dn.x+F[i].pl.dn.y*F[i+1].pl.dn.y)<0&&g.E[i].a>0.5&&g.E[i+1].a>0.5)){ const fr=extFrame(r), Q=extQ(r).filter((q,j,A)=>j===0||q.s-A[j-1].s>=0.5), s0=Q[i+1].s, a={x:fr.A.x+fr.u.x*s0,y:fr.A.y+fr.u.y*s0}; ridges.push([a,{x:a.x+fr.d.x*fr.dep,y:a.y+fr.d.y*fr.dep}]); } }
-    const step=Math.max(1,Math.ceil(F.length/6)); if(!cur) F.forEach((f,i)=>{ if(i%step!==Math.floor(step/2)%step&&F.length>6) return; if(g.E[i].a<0.5) return; const c=f.P.reduce((m,q)=>({x:m.x+q.x/f.P.length,y:m.y+q.y/f.P.length}),{x:0,y:0}); arrows.push({c,i,d:{x:-f.pl.dn.x,y:-f.pl.dn.y},a:g.E[i].a,ro:true}); });
+    const step=Math.max(1,Math.ceil(F.length/6)); if(!cur) F.forEach((f,i)=>{ if(i%step!==Math.floor(step/2)%step&&F.length>6) return; if(g.E[i].a<0.5) return; const c0=f.P.reduce((m,q)=>({x:m.x+q.x/f.P.length,y:m.y+q.y/f.P.length}),{x:0,y:0}), fr=extFrame(r), k=(arrows.length%2?0.25:-0.25)*fr.dep, c={x:c0.x+fr.d.x*k,y:c0.y+fr.d.y*k}; /* staggered along the depth: on a narrow roof the slope numbers do not cover each other or the depth */ arrows.push({c,i,d:{x:-f.pl.dn.x,y:-f.pl.dn.y},a:g.E[i].a,ro:true}); });
     return {g,ridges,arrows}; }
   const g=roofGeom(r), ridges=[], key=new Set();
   /* the part of a face edge that is NOT on the eave outline: only the overlap with an outline segment is outline — a ridge running on in line with a gable eave (ridge in line with the overhang of a step) stays a ridge */
@@ -9471,6 +9474,21 @@ function roofFaceH(r,li,i){ const g=roofGeom(r,li), F=g.faces.filter(f=>f.pl&&f.
   let zmin=Infinity,zmax=-Infinity,smin=Infinity,smax=-Infinity; const V=F.flatMap(f=>f.P); for(const q of V){ const z=Z(q), sd=dn.x*q.x+dn.y*q.y; zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); smin=Math.min(smin,sd); smax=Math.max(smax,sd); }
   const ext=zz=>{ const S=V.filter(q=>Math.abs(Z(q)-zz)<3); let a=S[0],b=S[0],bd=-1; for(const p of S) for(const q of S){ const d=Math.hypot(p.x-q.x,p.y-q.y); if(d>bd){ bd=d; a=p; b=q; } } return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}; };
   return {g,pl,zmin,zmax,D:smax-smin,lo:ext(zmin),hi:ext(zmax),shared:g.faces.some(f=>f.pl&&f.pl.i!==i&&f.P.some(q=>Math.abs(f.pl.nx*q.x+f.pl.ny*q.y+f.pl.c-zmax)<3&&Math.abs(Z(q)-zmax)<3))}; }
+function extSetAng(r,fi,a){ const Q=extQ(r); let k=-1, m=null; for(let i=0;i<Q.length-1;i++){ if(Q[i+1].s-Q[i].s<0.5) continue; k++; if(k===fi){ m=(Q[i].s+Q[i+1].s)/2; break; } } if(m==null) return 'скат не найден';
+  const P=r.ext.pts.map(q=>({...q})), n=P.length; if(n<2) return 'нет профиля'; let j=0; while(j<n-2&&!(m<=P[j+1].s)) j++;
+  if(Math.abs(P[j+1].z-P[j].z)<0.5) return 'участок горизонтальный';
+  const lo=P[j].z<P[j+1].z?j:j+1, hi=lo===j?j+1:j, L=P[lo], H=P[hi], sx=Math.sign(H.s-L.s)||1, t0=a*Math.PI/180, dir={s:sx*Math.cos(t0),z:Math.sin(t0)}, nb=hi===j+1?j+2:j-1; let NH;
+  if(nb>=0&&nb<n){ const N=P[nb], d2={s:N.s-H.s,z:N.z-H.z}, den=dir.s*d2.z-dir.z*d2.s; if(Math.abs(den)<1e-9) return 'соседний участок с тем же уклоном'; const t=((H.s-L.s)*d2.z-(H.z-L.z)*d2.s)/den; if(!(t>1)) return 'такой уклон не помещается в профиль'; NH={s:L.s+dir.s*t,z:L.z+dir.z*t}; } /* the joint slides along the neighbour: its slope stays */
+  else NH={s:H.s,z:L.z+Math.abs(H.s-L.s)*Math.tan(t0)}; /* the end of the profile: rises / drops in place */
+  P[hi]={...P[hi],s:r3(NH.s),z:r3(NH.z)}; for(let i=1;i<n;i++) if(P[i].s-P[i-1].s<1) return 'такой уклон не помещается в профиль';
+  const ok=roofChange(r,x=>{ x.ext.pts=P; delete x.ext.sk; }); return ok===false?'крыша не строится с таким уклоном':null; }
+/* roof by profile on the plan: «h» of the lowest eave, like other roofs; typing it lifts / lowers the whole roof */
+function drawExtEdgeH(it){ const li=doc.curLv, top=!!doc.settings.rhTop, z0=zRefE(), Q=extQ(it); if(Q.length<2) return; let mi=0; for(let i=1;i<Q.length;i++) if(Q[i].z<Q[mi].z-0.5) mi=i;
+  const m=Q[mi], nq=Q[mi===Q.length-1?mi-1:mi+1], ka=Math.abs((nq.z-m.z)/((nq.s-m.s)||1)), Fr=extFrame(it), z=roofBase(it,li)+m.z+(top?(it.th||250)*Math.hypot(1,ka):0);
+  const a={x:Fr.A.x+Fr.u.x*m.s,y:Fr.A.y+Fr.u.y*m.s}, P={x:a.x+Fr.d.x*Fr.dep/2,y:a.y+Fr.d.y*Fr.dep/2}, sg=mi<Q.length/2?-1:1, c=toS(P), o=toS({x:P.x+Fr.u.x*sg,y:P.y+Fr.u.y*sg}), dl=Math.hypot(o.x-c.x,o.y-c.y)||1, dx=(o.x-c.x)/dl, dy=(o.y-c.y)/dl;
+  const tx='h '+fmtElev(z-z0).replace('+',''); ctx.font='600 12px '+FNUM; const bw=ctx.measureText(tx).width/2+6, off=14+Math.abs(dx)*bw+Math.abs(dy)*10, x=c.x+dx*off, y=c.y+dy*off;
+  ctx.save(); ctx.fillStyle='#d6336c'; ctx.beginPath(); ctx.arc(c.x,c.y,3.5,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#d6336c'; ctx.lineWidth=1; line(c,{x,y}); ctx.restore();
+  const act=!!(inlineH&&inlineH.kind==='rfH'&&inlineH.id===it.id); tmpBox(tx,x,y,0,act); labelHits.push({id:it.id,kind:'rfH',e:'xb',one:true,w:toW(x,y),x,y,val:r3((z-z0)/1000)}); }
 function drawRoofEdgeH(it){ const li=doc.curLv, top=!!doc.settings.rhTop, z0=zRefE(), seen=[]; let n=0; let RL=[]; try{ RL=ridgeList(it).filter(H=>H.L>=300); }catch(e){}
   const onR=P=>RL.some(H=>segDistW(P,H.seg[0],H.seg[1])<5);
   // одна метка на конёк — в его середине (концы коньков и вершины вальм меток не имеют)
@@ -9561,7 +9579,7 @@ function drawRoof0(it,sel){ if(planEd&&planEd.id===it.id) return; /* being edite
   for(const ar of R.arrows){ const c=toS(ar.c), L=28, ex=c.x+ar.d.x*L, ey=c.y-ar.d.y*L, acol=sel?C.sel:'#3a3f45'; ctx.strokeStyle=acol; ctx.fillStyle=acol; ctx.lineWidth=1.4; line({x:c.x-ar.d.x*L*0.2,y:c.y+ar.d.y*L*0.2},{x:ex,y:ey});
     const ux=ar.d.x, uy=-ar.d.y; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ex-ux*8-uy*4,ey-uy*8+ux*4); ctx.lineTo(ex-ux*8+uy*4,ey-uy*8-ux*4); ctx.closePath(); ctx.fill();
     const MS=it.meas&&it.meas.length?it.meas:null, tx=c.x-ux*16+uy*12, ty=c.y-uy*16-ux*12, txt=(ar.mn?'★ ':'')+(MS?(MS.includes(ar.i)?'✓ ':'≈ '):'')+(ar.rng&&ar.rng[1]-ar.rng[0]>=0.05?Math.round(ar.rng[0]*10)/10+'…'+Math.round(ar.rng[1]*10)/10:Math.round(ar.a*10)/10)+'°'+(it.edges&&it.edges[ar.i]&&it.edges[ar.i].lk?' 🔗':'');
-    if(sel&&tool==='select'&&!moveSel.size&&!ar.ro){ tmpBox(txt,tx,ty,0); labelHits.push({id:it.id,kind:'rfA',i:ar.i,one:true,w:toW(tx,ty),x:tx,y:ty,val:ar.a}); }
+    if(sel&&tool==='select'&&!moveSel.size&&(!ar.ro||isExt(it))){ tmpBox(txt,tx,ty,0); labelHits.push({id:it.id,kind:'rfA',i:ar.i,one:true,w:toW(tx,ty),x:tx,y:ty,val:ar.a}); }
     else { ctx.font='600 11px '+FNUM; ctx.textAlign='center'; ctx.textBaseline='middle'; haloText(txt,tx,ty,sel?C.sel:C.ink); } }
   // режим правки краёв (двойное касание): свесы — управляемые размеры от стены до края, край тянется пальцем
   /* plan editor is drawn once per frame (drawPlanEd) */
@@ -9589,7 +9607,7 @@ function drawRoof0(it,sel){ if(planEd&&planEd.id===it.id) return; /* being edite
     ctx.fillStyle=C.sel; const dia=m=>{ ctx.beginPath(); ctx.moveTo(m.x,m.y-7); ctx.lineTo(m.x+7,m.y); ctx.lineTo(m.x,m.y+7); ctx.lineTo(m.x-7,m.y); ctx.closePath(); ctx.fill(); };
     for(let i=0;i<n;i++){ const A=P[i],B=P[(i+1)%n], o=VS.find(v=>v.i===i); if(o){ dia(toS({x:(A.x+o.X.x)/2,y:(A.y+o.X.y)/2})); dia(toS({x:(B.x+o.X.x)/2,y:(B.y+o.X.y)/2})); continue; } dia(toS({x:(A.x+B.x)/2,y:(A.y+B.y)/2})); }
     ctx.restore(); }
-  if(sel&&tool==='select'&&!moveSel.size&&!isExt(it)&&!(roofWalk&&roofWalk.id===it.id)&&roofEd!==it.id) drawRoofEdgeH(it); // edit mode (double tap): heights hidden — they covered the overhang labels
+  if(sel&&tool==='select'&&!moveSel.size&&!isExt(it)&&!(roofWalk&&roofWalk.id===it.id)&&roofEd!==it.id) drawRoofEdgeH(it); if(sel&&tool==='select'&&!moveSel.size&&isExt(it)&&roofEd!==it.id) drawExtEdgeH(it); // edit mode (double tap): heights hidden — they covered the overhang labels
   if(sel&&!isExt(it)){ for(const b of roofBadges(it)){ const on=!!(g.E[b.i]&&g.E[b.i].s), cur=!!(roofEdge&&roofEdge.id===it.id&&roofEdge.i===b.i); /* slope / gable switch: a «∠» chip on the eave line, as on the slab */
       ctx.save(); ctx.font='700 12px '+FNUM; const t='∠', w=Math.max(14,ctx.measureText(t).width), bg=cur?'#f5c518':on?C.sel:C.surface; ctx.fillStyle=bg; ctx.strokeStyle=cur?'#f5c518':C.sel; ctx.lineWidth=1.5; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(b.s.x-w/2-8,b.s.y-11,w+16,22,11); else ctx.rect(b.s.x-w/2-8,b.s.y-11,w+16,22); ctx.fill(); ctx.stroke();
       ctx.fillStyle=cur?'#111':on?'#fff':C.sel; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t,b.s.x,b.s.y+0.5); ctx.restore(); } }
