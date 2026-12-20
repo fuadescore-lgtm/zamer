@@ -6802,7 +6802,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.84':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.85':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -8811,6 +8811,12 @@ function skTdDraw(i){ const E=planEd, l=E.L[i], T=skTdList(i); E.tdH=[]; if(!T.l
     ctx.fillStyle=o.man?'#f2c200':'#2f6fe4'; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(B.x,B.y,6.5,0,7); ctx.fill(); ctx.stroke(); ctx.restore(); /* the round end of the size (blue; yellow — anchored by hand) */
     const m=skLabAt(A,B,0), val=Math.abs(o.d); tmpBox(fmtU(val),m.x,m.y,m.r,true); E.lh.push({x:m.x,y:m.y,val,fn:v=>skTdSet(i,o,v)}); E.tdH.push({i,key:o.key,x:B.x,y:B.y}); } }
 /* a size label lies along its line (read left to right or bottom to top), beside the line */
+/* angular temporary dimension: dashed horizontal from the start, an arc to the line, the angle in degrees (hidden on horizontal / vertical lines) */
+function skAngLive(A,q){ const dx=q.x-A.x, dy=q.y-A.y; if(Math.hypot(dx,dy)<1) return; const deg=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI; if(deg<0.05||deg>89.95) return;
+  const a=toS(A), b=toS(q), sl=Math.hypot(b.x-a.x,b.y-a.y); if(sl<24) return; const R=Math.max(22,Math.min(80,sl*0.35)), sx=Math.sign(b.x-a.x)||1, t0=sx>0?0:Math.PI, t1=Math.atan2(b.y-a.y,b.x-a.x);
+  let s0=t0, s1=t1; if(s1<s0){ const z=s0; s0=s1; s1=z; } if(s1-s0>Math.PI){ const z=s0; s0=s1; s1=z+2*Math.PI; }
+  ctx.save(); ctx.strokeStyle='#2f6fe4'; ctx.lineWidth=1; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(a.x+sx*(R+18),a.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(a.x,a.y,R,s0,s1); ctx.stroke(); ctx.restore();
+  const mA=(s0+s1)/2; tmpBox(deg.toFixed(1)+'°',a.x+Math.cos(mA)*(R+30),a.y+Math.sin(mA)*(R+22),0,false); }
 function skLabAt(a,b,off){ let an=Math.atan2(b.y-a.y,b.x-a.x); if(an>=Math.PI/2-1e-6) an-=Math.PI; else if(an<-Math.PI/2-1e-6) an+=Math.PI; const n={x:Math.sin(an),y:-Math.cos(an)}, o=off==null?16:off; return {x:(a.x+b.x)/2+n.x*o,y:(a.y+b.y)/2+n.y*o,r:Math.hypot(b.x-a.x,b.y-a.y)<2?0:an}; }
 function drawPlanEd(){ const E=planEd; if(!E) return; try{ skOfPreview(); }catch(_){} try{ ldSkPreview(); }catch(_){} skState(E); E.lh=[]; const S=E.S||[], selL=new Set(S.filter(o=>o.k!=='sp').map(o=>o.i)), selSp=new Set(skSelSp()), on=(i,e)=>S.some(o=>o.k==='e'&&o.i===i&&o.e===e), rf=!isLnSk(E)&&!(E.cfg&&E.cfg.kind), col=t=>t==='v'?'#f08c00':t==='r'?'#d63fd6':t==='j'?'#2fae5a':t==='c'&&rf?'#e03131':E.cfg&&E.cfg.kind==='slab'?(C.td||'#9c36b5'):'#9aa5b1', /* slab sketch: violet lines */ PK=new Set(E.pick.map(p=>p.i)); ctx.save();
   const lnS=isLnSk(E), LVi=lnS?(doc.levels[E.cfg.li]||{items:[]}).items:null, DASH={dash:[10,6],dot:[2,5],dashdot:[10,4,2,4]}, stOf=l=>{ const it=lnS&&l.id?LVi.find(x=>x.id===l.id):l; return it||{}; };
@@ -8835,6 +8841,7 @@ function drawPlanEd(){ const E=planEd; if(!E) return; try{ skOfPreview(); }catch
     if(G){ ctx.strokeStyle=rf&&(k==='ln'||k==='pl'||k==='rc'||k==='ci'||k==='pgi'||k==='pgc'||k==='ar')?col(E.t||'c'):'#2f6fe4'; ctx.lineWidth=2.5; ctx.setLineDash([10,6]); if(G.S) for(const [A,B] of G.S) line(toS(A),toS(B)); if(G.X) for(const i of skSelLines()){ const l=E.L[i]; line(toS(G.X(l.a)),toS(G.X(l.b))); } ctx.setLineDash([]); }
     const A=P.length?P[P.length-1]:null;
     if(A&&(k==='ln'||k==='pl'||((k==='mv'||k==='cp')&&P.length===1))){ const a=toS(A), b=toS(q), m=skLabAt(a,b), L=skL(skV(A,q)); tmpBox(fmtU(L),m.x,m.y,m.r,false); E.lh.push({x:m.x,y:m.y,val:L,fn:v=>skTyped(v),lv:true}); }
+    if(A&&(k==='ln'||k==='pl')&&E.cfg&&E.cfg.kind==='prof') skAngLive(A,q); /* roof profile: the angle to the horizontal while drawing, like Revit */
     if(P.length&&k==='rc'){ const b=toS(q); tmpBox(fmtU(Math.abs(q.x-P[0].x))+' × '+fmtU(Math.abs(q.y-P[0].y)),b.x+44,b.y-18,0,false); }
     if(P.length===1&&(k==='ci'||k==='pgi'||k==='pgc')){ const a=toS(P[0]), b=toS(q), m=skLabAt(a,b), R=skL(skV(P[0],q)); ctx.strokeStyle='#2f6fe4'; ctx.lineWidth=1; line(a,b); tmpBox('R '+fmtU(R),m.x,m.y,m.r,false); E.lh.push({x:m.x,y:m.y,val:R,fn:v=>skTypedR(v),lv:true}); }
     if(k==='rot'&&P.length){ const c=toS(P[0]), b=toS(q); ctx.strokeStyle='#2f6fe4'; ctx.lineWidth=1; line(c,b); if(P[1]) line(c,toS(P[1])); if(G&&G.C){ const deg=G.ang*180/Math.PI, m={x:b.x+30,y:b.y-18}; tmpBox(deg.toFixed(1)+'°',m.x,m.y,0,false); E.lh.push({x:m.x,y:m.y,val:r1(Math.abs(deg)),fn:v=>skTyped(v),lv:true}); } }
