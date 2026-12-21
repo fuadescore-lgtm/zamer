@@ -993,7 +993,7 @@ function restore(s){const o=JSON.parse(s,function(k,v){ return k==='src'&&typeof
   if(selId&&!doc.items.some(i=>i.id===selId)) selId=null;
   moveSel=new Set([...moveSel].filter(id=>doc.items.some(i=>i.id===id))); persist(); panelKey=''; syncPanel(); redraw(); syncTop();}
 function undo(){ xSync=null; setTimeout(xSyncSnap,0); /* undo restores every level: no follow-up move */ if(planEd&&planUndo()) return; if(strUI&&strUndo()) return; if(bsk){ bskUndo(); return; } { const cur=snapshot(); while(undoS.length&&undoS[undoS.length-1]===cur) undoS.pop(); } /* steps that change nothing (left by a sketch's own undo) are skipped */ if(!undoS.length) return; redoS.push(snapshot()); restore(undoS.pop()); if(isLnSk(planEd)){ lnReload(); panelKey=''; syncPanel(); redraw(); } }
-function redo(){ xSync=null; setTimeout(xSyncSnap,0); if(bsk) return; if(planEd&&!isLnSk(planEd)) return; /* an open sketch has only its own undo */ if(!redoS.length) return; undoS.push(snapshot()); restore(redoS.pop()); if(isLnSk(planEd)){ lnReload(); panelKey=''; syncPanel(); redraw(); } }
+function redo(){ xSync=null; setTimeout(xSyncSnap,0); if(bsk) return; if(planEd&&!isLnSk(planEd)){ planRedo(); return; } /* an open sketch: its own redo, same as ↷ in the sketch row */ if(!redoS.length) return; undoS.push(snapshot()); restore(redoS.pop()); if(isLnSk(planEd)){ lnReload(); panelKey=''; syncPanel(); redraw(); } }
 
 /* ---------- geometry ---------- */
 let SKV=null; /* the standard line block on another plane (facade, a face in 3D): while it runs there, screen ↔ world go through that view */
@@ -6690,7 +6690,7 @@ function syncDelBtn(){ const b=$('#btnDel'); if(!b) return; const on=tool==='sel
 $('#btnHelp').addEventListener('click',()=>{ helpUntil=Date.now()+5000; updateHud(); clearTimeout(helpT); helpT=setTimeout(()=>{ helpUntil=0; updateHud(); },5050); });
 $('#docName').addEventListener('input',e=>{doc.name=e.target.value;persist();});
 $('#docNum').addEventListener('input',e=>{doc.num=e.target.value;persist();});
-function syncTop(){ if(strUI&&strUI.U&&strUI.U.length){ $('#btnUndo').disabled=false; $('#btnRedo').disabled=true; return; } if(bsk){ $('#btnUndo').disabled=!bsk.U.length; $('#btnRedo').disabled=true; return; } if(planEd&&!isLnSk(planEd)){ const E=planEd; $('#btnUndo').disabled=!((E.H&&E.H.length)||(E.pts&&E.pts.length)||(E.pick&&E.pick.length)); $('#btnRedo').disabled=true; return; } $('#btnUndo').disabled=!undoS.length; $('#btnRedo').disabled=!redoS.length; }
+function syncTop(){ if(strUI&&strUI.U&&strUI.U.length){ $('#btnUndo').disabled=false; $('#btnRedo').disabled=true; return; } if(bsk){ $('#btnUndo').disabled=!bsk.U.length; $('#btnRedo').disabled=true; return; } if(planEd&&!isLnSk(planEd)){ const E=planEd; $('#btnUndo').disabled=!((E.H&&E.H.length)||(E.pts&&E.pts.length)||(E.pick&&E.pick.length)); $('#btnRedo').disabled=!(E.RH&&E.RH.length); return; } $('#btnUndo').disabled=!undoS.length; $('#btnRedo').disabled=!redoS.length; }
 // ✓ и ✕ видны в режимах рисования и вставки
 // правка цвета/штриховки: ✓ — применить, ✕ — вернуть как было до начала правки
 let styleEdit=null, barEdit=null;
@@ -6872,7 +6872,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.90':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.91':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
