@@ -6134,5 +6134,14 @@
 "в 3D нечего сохранять": "nothing to save in 3D",
 "Трубы": "Chimneys",
 "Объекты": "Objects",
-"Устройство": "Device"
+"Устройство": "Device",
+"Россия · ГОСТ": "Russia · GOST",
+"Европа · DIN / ISO 7519": "Europe · DIN / ISO 7519",
+"США · AIA / NCS": "USA · AIA / NCS",
+"1–1, разомкнутая линия": "1–1, open cutting line",
+"A–A, штрихпунктир, треугольники": "A–A, chain line, triangles",
+"кружок: номер / лист, флажок": "bubble: number / sheet, flag",
+"Без линии": "No line",
+"Стандарт разреза": "Section standard",
+"Линия разреза": "Section line"
 }
