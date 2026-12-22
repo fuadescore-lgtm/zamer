@@ -6049,5 +6049,15 @@
 "Помещение": "Room",
 "Экспликация помещений": "Room schedule",
 "Отобразить ▾": "Show ▾",
-"Отобразить: размеры стен, номера, названия и площади помещений": "Show: wall dimensions, room numbers, names and areas"
+"Отобразить: размеры стен, номера, названия и площади помещений": "Show: wall dimensions, room numbers, names and areas",
+"Газоблок": "Aerated block",
+"Ракушняк": "Shell rock",
+"Штукатурка": "Plaster",
+"Камень": "Stone",
+"Дерево (вагонка)": "Wood (cladding)",
+"Сайдинг": "Siding",
+"Бетон": "Concrete",
+"Шов": "Joint",
+"Материал стены: снаружи, внутри, цоколь": "Wall material: outside, inside, plinth",
+"Не соответствует: введите число": "Invalid: enter a number"
 }
