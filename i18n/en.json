@@ -6059,5 +6059,14 @@
 "Бетон": "Concrete",
 "Шов": "Joint",
 "Материал стены: снаружи, внутри, цоколь": "Wall material: outside, inside, plinth",
-"Не соответствует: введите число": "Invalid: enter a number"
+"Не соответствует: введите число": "Invalid: enter a number",
+"Вписать": "Fit",
+"Сброс": "Reset",
+"Скрыть рамку": "Hide box",
+"Показать рамку": "Show box",
+"Выкл.": "Off",
+"Рамка вокруг выделенного (или всей модели)": "Box around the selection (or the whole model)",
+"Рамка — вся модель": "Box — the whole model",
+"Сечение: рамка с ручками режет модель": "Section box: a box with handles cuts the model",
+"⬚ Сечение": "⬚ Section box"
 }
