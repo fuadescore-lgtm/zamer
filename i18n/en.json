@@ -6035,5 +6035,19 @@
 "Аннотации · эскиз": "Annotations · sketch",
 "Не соответствует: угол 0…90°": "Invalid: angle 0…90°",
 "Не соответствует: угол 0…180°": "Invalid: angle 0…180°",
-"Не соответствует: линии параллельны — угла нет": "Invalid: the lines are parallel — no angle"
+"Не соответствует: линии параллельны — угла нет": "Invalid: the lines are parallel — no angle",
+"Отобразить": "Show",
+"Архитектура": "Architecture",
+"Интерьер": "Interior",
+"Размеры стен": "Wall dimensions",
+"Номера помещений": "Room numbers",
+"Названия помещений": "Room names",
+"Площадь помещений": "Room areas",
+"Экспликация": "Room schedule",
+"По номерам": "By number",
+"По названиям": "By name",
+"Помещение": "Room",
+"Экспликация помещений": "Room schedule",
+"Отобразить ▾": "Show ▾",
+"Отобразить: размеры стен, номера, названия и площади помещений": "Show: wall dimensions, room numbers, names and areas"
 }
