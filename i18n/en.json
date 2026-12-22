@@ -6126,5 +6126,13 @@
 "Не соответствует: линия разреза короче 300 мм": "Invalid: section line shorter than 300 mm",
 "Разрез пуст: линия не пересекает модель": "Empty section: the line does not cross the model",
 "Разрез: 2 касания — линия разреза, 3-е — куда смотрит": "Section: 2 taps — the cut line, the 3rd — the view side",
-"Материал стены": "Wall material"
+"Материал стены": "Wall material",
+"SketchUp: COLLADA-модель — группы по этажам и видам, текстуры стен; с текстурами — .zip (модель + папка textures)": "SketchUp: COLLADA model — groups by level and kind, wall textures; with textures — .zip (model + textures folder)",
+"распакуйте и импортируйте .dae в SketchUp (Файл → Импорт)": "unzip and import the .dae in SketchUp (File → Import)",
+"SketchUp: Файл → Импорт": "SketchUp: File → Import",
+"Не удалось собрать SketchUp": "Could not build the SketchUp file",
+"в 3D нечего сохранять": "nothing to save in 3D",
+"Трубы": "Chimneys",
+"Объекты": "Objects",
+"Устройство": "Device"
 }
