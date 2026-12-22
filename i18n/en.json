@@ -6143,5 +6143,6 @@
 "кружок: номер / лист, флажок": "bubble: number / sheet, flag",
 "Без линии": "No line",
 "Стандарт разреза": "Section standard",
-"Линия разреза": "Section line"
+"Линия разреза": "Section line",
+"уже есть у другого разреза": "another section already has it"
 }
