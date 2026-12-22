@@ -741,7 +741,7 @@ let W=0,H=0,DPR=1;
 let chain={pts:[],ids:[]};
 let live=null;          // current preview point (world) for line tool
 const KP={touch:matchMedia('(pointer: coarse)').matches||('ontouchstart' in window), el:null, inp:null, t:0};
-let holeMv=null, lastHoleTap=null, dimTapA=null, helpUntil=0, helpT=0, liveSnap=null;      // 'end' | 'align' | null
+let holeMv=null, lastHoleTap=null, dimTapA=null, shpTapA=null, helpUntil=0, helpT=0, liveSnap=null;      // 'end' | 'align' | null
 let alignGuide=null, snapLvTag=null, stvorGuide=null;
 let dragA=null, dragB=null; // rect/dim draft
 let selId=null, selJoint=null, pendingText=null, lastDir=0, editGrp=null, editLine=null, lastObjTap=null;
@@ -1408,6 +1408,23 @@ function secPending(){ if(!SECD||!SECD.a) return; const q=SECD.b?SECD.b:SECD.q; 
   const w=SECD.q, A=SECD.a, B=SECD.b, s=w?(Math.sign((B.x-A.x)*(w.y-A.y)-(B.y-A.y)*(w.x-A.x))||1):1; secMark(A,B,s,null,'#1c7ed6',true); }
 function secPanel(sel){ return `<div class="title">${tr('Разрез')} ${sel.n}-${sel.n}</div><button class="btn go" data-act="secOpen">⬓ ${tr('Открыть разрез')}</button><button class="btn" data-act="secFlip" title="${tr('Смотреть в другую сторону')}">⇄ ${tr('Развернуть')}</button><div class="fld inl"><label for="secN">${tr('Имя')}</label><input class="inp sm" id="secN" value="${sel.n}"></div><button class="btn" data-act="secRep" aria-pressed="${sel.rep!==false}">${sel.rep!==false?'☑':'☐'} ${tr('В отчёт PDF')}</button>${ICOPY()}${IDEL()}${lvSel(sel)}`; }
 /* the section drawn off screen: for the report and for its own PDF */
+/* section poché: the cut of each solid by the section plane, as closed outlines in (u,z) */
+const SEC_POCHE=new Set(['wall','slab','roof','chim','prim','ldr']);
+function secPoche(M,F){ const by=new Map(), q=v=>Math.round(v*10)/10;
+  for(const t of M.tri){ if(!SEC_POCHE.has(t.tag)) continue; const d=t.v.map(p=>{ const x=p[0]*F.f.x+p[1]*F.f.y-F.d0; return Math.abs(x)<1e-6?1e-6:x; }); if((d[0]>0)===(d[1]>0)&&(d[1]>0)===(d[2]>0)) continue;
+    const pts=[]; for(let i=0;i<3;i++){ const j=(i+1)%3; if((d[i]>0)!==(d[j]>0)){ const k=d[i]/(d[i]-d[j]), a=t.v[i], b=t.v[j], X=a[0]+(b[0]-a[0])*k, Y=a[1]+(b[1]-a[1])*k, Z=a[2]+(b[2]-a[2])*k; pts.push([q(X*F.r.x+Y*F.r.y),q(Z)]); } }
+    if(pts.length!==2||(Math.abs(pts[0][0]-pts[1][0])<0.2&&Math.abs(pts[0][1]-pts[1][1])<0.2)) continue; const id=t.iid+'|'+(t.li||0); if(!by.has(id)) by.set(id,[]); by.get(id).push(pts); }
+  const out=[]; for(const segs of by.values()){ const K=p=>p[0]+','+p[1], adj=new Map(); segs.forEach((s2,i)=>{ for(const e of [0,1]){ const k=K(s2[e]); if(!adj.has(k)) adj.set(k,[]); adj.get(k).push(i); } });
+    const used=new Uint8Array(segs.length), loops=[];
+    for(let i=0;i<segs.length;i++){ if(used[i]) continue; used[i]=1; const L=[segs[i][0],segs[i][1]]; let guard=0;
+      while(guard++<segs.length){ const end=L[L.length-1], nx=(adj.get(K(end))||[]).find(j=>!used[j]); if(nx==null) break; used[nx]=1; const s2=segs[nx]; L.push(K(s2[0])===K(end)?s2[1]:s2[0]); }
+      if(L.length>=3) loops.push(L); }
+    if(loops.length) out.push(loops); }
+  return out; }
+function secHatch(x,px){ const c=document.createElement('canvas'), n=Math.max(6,Math.round(px)); c.width=c.height=n; const g=c.getContext('2d'); g.fillStyle='#565b61'; g.fillRect(0,0,n,n); g.strokeStyle='#a9aeb4'; g.lineWidth=Math.max(1,n/7); g.beginPath(); g.moveTo(-1,n+1); g.lineTo(n+1,-1); g.moveTo(-1,1); g.lineTo(1,-1); g.moveTo(n-1,n+1); g.lineTo(n+1,n-1); g.stroke(); return x.createPattern(c,'repeat'); }
+function secPocheDraw(x,P,map,px,lw){ if(!P||!P.length) return; x.save(); x.fillStyle=secHatch(x,px||7); x.strokeStyle='#1d2124'; x.lineWidth=lw||1.6; x.lineJoin='round';
+  for(const loops of P){ x.beginPath(); for(const L of loops){ L.forEach((p,i)=>{ const s=map(p[0],p[1]); if(i) x.lineTo(s.x,s.y); else x.moveTo(s.x,s.y); }); x.closePath(); } x.fill('evenodd'); x.stroke(); }
+  x.restore(); }
 function secRender(it,Wpx,Hpx){ const F=secFrame(it); let M; try{ M=buildModel(); }catch(_){ return null; } let u0=1e18,u1=-1e18,z0=1e18,z1=-1e18,dmax=-1e18;
   for(const t of M.tri) for(const p of t.v){ const d=p[0]*F.f.x+p[1]*F.f.y; if(d<F.d0-1) continue; const u=p[0]*F.r.x+p[1]*F.r.y; if(u<u0) u0=u; if(u>u1) u1=u; if(p[2]<z0) z0=p[2]; if(p[2]>z1) z1=p[2]; if(d>dmax) dmax=d; }
   if(!(u1>u0)) return null; for(const L of doc.levels){ if(L.gp) continue; z0=Math.min(z0,L.elev); z1=Math.max(z1,L.elev); } const RM=Wpx*0.16; u0-=800; u1+=800; z0-=600; z1+=900;
@@ -1425,7 +1442,7 @@ function secRender(it,Wpx,Hpx){ const F=secFrame(it); let M; try{ M=buildModel()
   [['p',pos,3],['n',nrm,3],['c',col,3],['tx',tX,4],['ts',tS,4],['tq',tQ,4],['tp',tPc,3]].forEach(([nm,a,k])=>{ const l2=gl.getAttribLocation(pr,nm); if(l2<0) return; gl.bindBuffer(gl.ARRAY_BUFFER,buf(a)); gl.enableVertexAttribArray(l2); gl.vertexAttribPointer(l2,k,gl.FLOAT,false,0,0); });
   gl.drawArrays(gl.TRIANGLES,0,pos.length/3); for(let i=0;i<8;i++) gl.disableVertexAttribArray(i);
   const lp=[]; for(const [a,b] of M.lines) lp.push(...a,...b); if(lp.length){ gl.useProgram(pl); gl.uniformMatrix4fv(gl.getUniformLocation(pl,'m'),false,new Float32Array(m)); gl.uniform3f(gl.getUniformLocation(pl,'e'),-F.f.x,-F.f.y,0); gl.uniform4f(gl.getUniformLocation(pl,'cpl'),F.f.x,F.f.y,0,-F.d0); const l2=gl.getAttribLocation(pl,'p'); gl.bindBuffer(gl.ARRAY_BUFFER,buf(lp)); gl.enableVertexAttribArray(l2); gl.vertexAttribPointer(l2,3,gl.FLOAT,false,0,0); gl.drawArrays(gl.LINES,0,lp.length/3); }
-  const o=document.createElement('canvas'); o.width=Wpx; o.height=Hpx; const x=o.getContext('2d'); x.drawImage(c,0,0); const z0r=zRefE(), Y=z=>Hpx/2-(z-cz)*s, X=u=>Wpx/2+(u-cu)*s, fs=Math.max(12,Math.round(Wpx/90));
+  const o=document.createElement('canvas'); o.width=Wpx; o.height=Hpx; const x=o.getContext('2d'); x.drawImage(c,0,0); const z0r=zRefE(), Y=z=>Hpx/2-(z-cz)*s, X=u=>Wpx/2+(u-cu)*s, fs=Math.max(12,Math.round(Wpx/90)); try{ secPocheDraw(x,secPoche(M,F),(u,z)=>({x:X(u),y:Y(z)}),Math.max(7,Wpx/220),Math.max(1.6,Wpx/900)); }catch(e){ console.warn('poche',e); }
   x.font=`600 ${fs}px "IBM Plex Mono",monospace`; x.textBaseline='bottom'; x.textAlign='left';
   for(const L of doc.levels){ if(L.gp) continue; const y=Y(L.elev), xa=X(u1-800)+fs, xb=Wpx-fs; x.strokeStyle='#495057'; x.lineWidth=1; x.setLineDash([10,4,2,4]); x.beginPath(); x.moveTo(xa,y); x.lineTo(xb,y); x.stroke(); x.setLineDash([]); x.fillStyle='#212529'; x.beginPath(); x.moveTo(xa+fs*.8,y); x.lineTo(xa+fs*.4,y-fs*.6); x.lineTo(xa+fs*1.2,y-fs*.6); x.closePath(); x.fill(); x.fillText(fmtElev(L.elev-z0r)+'  '+L.name,xa+fs*1.6,y-3); }
   c.width=c.height=1; return o; }
@@ -1495,7 +1512,7 @@ vec3 mpat(float k,vec2 q,vec4 s,vec3 b){ vec2 w=MFW(q);
 vec3 mfrag(vec3 vc0){ bool pl=vq.x>.5&&vx.y<vx.w; float k=pl?vq.x:vx.z; if(k<.5) return vc0; vec4 s=pl?vec4(vq.yzw,mbd(vq.x)):vs; vec3 b=pl?vp:vb; return mpat(k,vx.xy,s,b)*vl; }`;
 function matShaders(gl,vsMain,litExpr){ const der=!!gl.getExtension('OES_standard_derivatives'); const FW=der?'#define MFW(q) fwidth(q)\n':'#define MFW(q) vec2(0.)\n';
   const vs=`attribute vec3 p,n,c;uniform mat4 m;varying vec3 vc;${MAT_VS}void main(){gl_Position=m*vec4(p,1.);${vsMain}float lt=${litExpr};vc=c*lt;vl=lt;vx=tx;vs=ts;vq=tq;vb=c;vp=tp;vw=p;}`;
-  const fs=(der?'#extension GL_OES_standard_derivatives : enable\n':'')+'#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'+FW+`varying vec3 vc;uniform float a;${MAT_VS.replace(/attribute[^;]*;attribute[^;]*;/,'')}${MAT_FS}uniform vec3 b0,b1;uniform float bon,con;uniform vec4 cpl;void main(){if(bon>.5&&(any(lessThan(vw,b0))||any(greaterThan(vw,b1))))discard;if(con>.5&&dot(vw,cpl.xyz)+cpl.w<0.)discard;vec3 col=mfrag(vc);if((bon>.5||con>.5)&&!gl_FrontFacing)col=mix(vec3(.30,.31,.33),vec3(.62,.63,.65),step(mod(gl_FragCoord.x+gl_FragCoord.y,9.),1.6));gl_FragColor=vec4(col,a);}`;
+  const fs=(der?'#extension GL_OES_standard_derivatives : enable\n':'')+'#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'+FW+`varying vec3 vc;uniform float a;${MAT_VS.replace(/attribute[^;]*;attribute[^;]*;/,'')}${MAT_FS}uniform vec3 b0,b1;uniform float bon,con;uniform vec4 cpl;void main(){if(bon>.5&&(any(lessThan(vw,b0))||any(greaterThan(vw,b1))))discard;if(con>.5&&dot(vw,cpl.xyz)+cpl.w<0.)discard;vec3 col=mfrag(vc);if(bon>.5&&con<.5&&!gl_FrontFacing)col=mix(vec3(.30,.31,.33),vec3(.62,.63,.65),step(mod(gl_FragCoord.x+gl_FragCoord.y,9.),1.6));gl_FragColor=vec4(col,a);}`;
   return {vs,fs}; }
 /* swatches for the menu (2D) */
 function matSwatch(k,w,h,ov){ const c=document.createElement('canvas'), r=2; c.width=w*r; c.height=h*r; const x=c.getContext('2d'); x.scale(r,r); const M0=matOf({k,...(ov||{})}), D=MATD[k]; if(!M0) return '';
@@ -3464,6 +3481,7 @@ function render0(){ queueMicrotask(placePanel);
     const a=dragA,b=dragB; rubber(a,{x:b.x,y:a.y});rubber({x:b.x,y:a.y},b);rubber(b,{x:a.x,y:b.y});rubber({x:a.x,y:b.y},a); marker(b,liveSnap);
   }
   if(tool==='dim'&&dimTapA&&!dragA) marker(dimTapA,'end');
+  if(shpTapA&&!dragA) marker(shpTapA,'end');
   if(tool==='dim'&&dragA&&dragB){ctx.strokeStyle=C.dim;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);line(toS(dragA),toS(dragB));ctx.setLineDash([]);marker(dragB,liveSnap);}
   if(tool==='text'&&pendingText) drawTextGhost();
   if(tool==='text'&&ldPick){ marker(ldPick,null); if(pendingText){ const g=leaderGeom({p:pendingText,s:textGhostS()||tr('Текст'),h:textGhostH(),ld:{pt:ldPick,end:doc.settings.ldEnd||'arrow'}}); ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle=C.sel; line(toS(g.E),toS(g.P)); ctx.restore(); ctx.setLineDash([]); } }
@@ -3774,9 +3792,10 @@ cv.addEventListener('pointerdown',e=>{
   }
   if(press.pan) return;
   const last=chain.pts[chain.pts.length-1];
-  if(tool==='line'&&isShape()){ dragA=snapPoint(p.x,p.y,null); dragB=dragA; live=null; }
+  if(tool==='line'&&isShape()){ dragA=shpTapA||snapPoint(p.x,p.y,null); dragB=shpTapA?snapPoint(p.x,p.y,null):dragA; live=null; }
   else if(tool==='line'){ live=snapPoint(p.x,p.y,drawFrom()); }
   else if(tool==='dim'&&dimTapA){ dragA=dimTapA; dragB=snapPoint(p.x,p.y,null); }
+  else if(tool==='rect'&&shpTapA){ dragA=shpTapA; dragB=snapPoint(p.x,p.y,null); }
   else if(tool==='rect'||tool==='dim'){ dragA=snapPoint(p.x,p.y,null); dragB=dragA; }
   redraw();
 });
@@ -3807,6 +3826,7 @@ cv.addEventListener('pointermove',e=>{
     if(e.pointerType==='mouse'&&tool==='grid'){ gridGhost=snapPoint(p.x,p.y,null); redraw(); }
     if(e.pointerType==='mouse'&&tool==='hole'&&(holeType==='win'||holeType==='door')){ holeGhost=holePreview(p); redraw(); }
     if(e.pointerType==='mouse'&&tool==='hole'&&holeType==='furn'){ furnGhost=furnPreview(p); redraw(); }
+    if(e.pointerType==='mouse'&&shpTapA&&(tool==='rect'||(tool==='line'&&isShape()))){ dragA=shpTapA; dragB=snapPoint(p.x,p.y,null); redraw(); }
     if(e.pointerType==='mouse'&&tool==='sec'&&SECD&&SECD.a){ SECD.q=SECD.b?toW(p.x,p.y):secSnap(p); redraw(); }
     if(tool==='dim'&&AD&&AD.e2){ AD.q=toW(p.x,p.y); redraw(); }
     if(tool==='select'&&selMode==='scl'&&e.pointerType!=='touch'&&!(press&&press.scT)){ if(!SC) scStart(); if(SC.st===0){ SC.hov=rtSnap(p.x,p.y,null); redraw(); } }
@@ -4154,6 +4174,8 @@ function endPtr(e,cancel){ if(copyHi&&press&&press.moved&&(press.sd||press.mv||p
     syncMoveInfo(); redraw(); return; }
   if(pr.clearSel&&!pr.moved){ moveSel.clear(); syncMoveInfo(); redraw(); return; }
   if(pr.pan){ if(!pr.moved&&tool==='select') selTap(p.x,p.y); return; }
+  if((tool==='rect'||(tool==='line'&&isShape()))&&dragA&&dragB&&!shpTapA&&Math.hypot(dragB.x-dragA.x,dragB.y-dragA.y)*view.scale<6){ shpTapA={...dragA}; dragA=dragB=null; redraw(); return; } /* a tap without a drag: the 2nd tap finishes the shape */
+  if((tool==='rect'||(tool==='line'&&isShape()))) shpTapA=null;
   if(tool==='line'&&isShape()&&dragA){ makeShape(dragA,dragB); dragA=dragB=null; }
   else if(tool==='line'&&live){ addChainPoint(live); if(!pr.mouse) live=null; }
   else if(tool==='rect'&&dragA&&dragB){
@@ -6757,7 +6779,7 @@ const annOn=()=>btnTool==='dim'||btnTool==='text'||btnTool==='sec'||(btnTool==='
 function syncToolBtns(){ const ln=!!(planEd&&planEd.cfg&&planEd.cfg.kind==='lines'); document.querySelectorAll('[data-tool]').forEach(b=>{ const k=b.dataset.tool, on=k==='ann'?annOn():k==='draw'?(ln||(btnTool==='draw'&&lineMode!=='grid')):k==='select'?btnTool==='select'&&!ln:k===btnTool; b.setAttribute('aria-pressed',String(on)); });
   const l=$('#lblAnn'); if(l) l.textContent=annOn()?{dim:'Размер',text:'Текст',leader:'Выноска',grid:'Оси'}[annLast]:'Аннотации'; }
 function annGo(k){ if(k==='sec'){ SECD=null; setTool('sec'); return; } if(k==='dim') setTool('dim'); else if(k==='grid'){ lineMode='grid'; saveModes(); setTool('draw'); } else { textMode=k==='leader'?'leader':'plain'; ldPick=null; pendingText=null; setTool('text'); } }
-function setTool(t){ EXP=null; LDP=null; GPL=false; if(t!=='sec') SECD=null; if(GE) gsmOk(); if(t!=='select'&&t!=='move'&&blkMk){ blkMk=false; blkEd=null; msPrev=null; if(selMode==='multi'||selMode==='win'||selMode==='cross') selMode='pick'; } if(t!=='select'&&ENT&&ENT.on&&ENT.mode==='view'){ entPay('edit'); return; } if(t!=='select'&&t!=='move'&&isLnSk(planEd)){ lnCommit(); planEd=null; } /* another tool ends «Линии» (all is written already) */ if(imgAl&&t!=='select') imgAlEnd(false); if(t!=='hole') PDS=null; if(strUI&&t!=='select'&&t!=='move') strClose(); if(devPick&&t!=='select') devPick=null; if(cabEd&&t!=='select') cabEd=null; if(bsk&&t!=='select'&&t!=='move') bskCancel(true); if(railPick&&t!=='select'&&t!=='move') railPick=null; dimTapA=null; if(t==='move') t='select'; if(tool==='select') editSel=selIds(); const preSel=tool==='select'||['split','merge','mirror'].includes(tool)?editSel:null; if(t!=='select') moveSel.clear();
+function setTool(t){ shpTapA=null; EXP=null; LDP=null; GPL=false; if(t!=='sec') SECD=null; if(GE) gsmOk(); if(t!=='select'&&t!=='move'&&blkMk){ blkMk=false; blkEd=null; msPrev=null; if(selMode==='multi'||selMode==='win'||selMode==='cross') selMode='pick'; } if(t!=='select'&&ENT&&ENT.on&&ENT.mode==='view'){ entPay('edit'); return; } if(t!=='select'&&t!=='move'&&isLnSk(planEd)){ lnCommit(); planEd=null; } /* another tool ends «Линии» (all is written already) */ if(imgAl&&t!=='select') imgAlEnd(false); if(t!=='hole') PDS=null; if(strUI&&t!=='select'&&t!=='move') strClose(); if(devPick&&t!=='select') devPick=null; if(cabEd&&t!=='select') cabEd=null; if(bsk&&t!=='select'&&t!=='move') bskCancel(true); if(railPick&&t!=='select'&&t!=='move') railPick=null; dimTapA=null; if(t==='move') t='select'; if(tool==='select') editSel=selIds(); const preSel=tool==='select'||['split','merge','mirror'].includes(tool)?editSel:null; if(t!=='select') moveSel.clear();
   btnTool=t; let nk, nt;
   if(t==='line'){ nt=wallMode==='rect'?'rect':'line'; nk=wallMode==='arc'?'arc':'wall'; arcWall=true; }
   else if(t==='draw'){ nt=lineMode==='grid'?'grid':'line'; nk=lineMode==='chain'||lineMode==='seg'||lineMode==='grid'?'line':lineMode; arcWall=false; }
@@ -7222,7 +7244,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.96':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.97':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -11900,6 +11922,7 @@ function elevDraw(){ if(!elevDraw.sb){ elevDraw.sb=1; setTimeout(()=>{ elevDraw.
     const l=gl.getAttribLocation(EV.progL,'p'); gl.bindBuffer(gl.ARRAY_BUFFER,EV.bufs[3]); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0); gl.drawArrays(gl.LINES,0,EV.nL); } }
   // поверх: уровни, выделение, ручки, синие цифры
   const x=co.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W2,H2); EV.hits=[];
+  if(D.sec&&EV.M&&!evEM()){ try{ if(!EV.poche||EV.poche.M!==EV.M||EV.poche.dk!==EV.dk) EV.poche={M:EV.M,dk:EV.dk,P:secPoche(EV.M,secFrame(D.sec))}; secPocheDraw(x,EV.poche.P,evS,7,1.6); }catch(e){ console.warn('poche',e); } }
   const blue=dk?'#6ea8ff':'#2563eb', cW=dk?'#1b1f22':'#fff', cT=dk?'#cbd5e1':'#334155', cG=dk?'#94a3b8':'#64748b', tag=(t,px,py,kind,data,act)=>{ x.font='600 12px '+FNUM; const w=x.measureText(t).width+12; x.fillStyle=act?ACT:cW; x.strokeStyle=act?ACT:blue; x.lineWidth=1.2; x.beginPath(); x.roundRect?x.roundRect(px-w/2,py-10,w,20,4):x.rect(px-w/2,py-10,w,20); x.fill(); x.stroke(); x.fillStyle=act?'#fff':blue; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,px,py+.5); if(kind) EV.hits.push({kind,x:px,y:py,w,...data}); };
   const hand=(px,py,kind,data)=>{ x.fillStyle=cW; x.strokeStyle=blue; x.lineWidth=2; x.beginPath(); x.rect(px-6,py-6,12,12); x.fill(); x.stroke(); EV.hits.push({kind,x:px,y:py,w:24,handle:true,...data}); };
   if(EV.lvSel!=null&&(!doc.levels[EV.lvSel]||doc.levels[EV.lvSel].gp)) EV.lvSel=null;
