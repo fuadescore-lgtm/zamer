@@ -3717,7 +3717,7 @@ cv.addEventListener('pointerdown',e=>{
   if(tool==='select'&&blkMk){ if(selMode==='win'||selMode==='cross'){ press.pan=false; press.box={a:{...p},b:{...p}}; return; } press.mt=true; return; } /* block panel: taps and frames pick objects */
   if(tool==='select'&&selIds().size&&joinHits.some(h=>h.beam&&Math.hypot(h.x-p.x,h.y-p.y)<16)){ /* замок конца балки — ниже, в обработке значков соединения */ }
   else if(tool==='select'&&!mvB&&selIds().size&&selMode!=='multi'&&!blkOf()){ const S=selIds(); let bE=null, bd=14; /* not in a block: a block moves only as a whole */ for(const it of doc.items){ if(it.t!=='beam'||!S.has(it.id)) continue; const g=beamG(it); for(const [e,k,P] of [['a','ca',g.A],['b','cb',g.B]]){ const q=toS(P), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd){ bd=d; bE={id:it.id,e,k,started:false}; } } } if(bE){ press.pan=false; press.bmEnd=bE; return; } }
-  if(tool==='select'&&mvB){ const R=contRotDown(p); if(R){ press.pan=false; press.frot=R; return; } } /* the container: two half rings turn the selection */
+  if(tool==='select'&&mvB){ const R=contRotDown(p); if(R){ press.pan=false; press.frot=R; if(!R.lbl&&axisMode!=='ortho'){ R.ax0=axisMode; setAxis('ortho'); } return; } } /* turning: Ortho comes on by itself (15° steps) and goes back when the finger is lifted */ /* the container: two half rings turn the selection */
   if(!joinHits.some(h=>h.beam&&Math.hypot(h.x-p.x,h.y-p.y)<16)&&tool==='select'&&mvB&&selIds().size){ const ids=new Set(selIds()); for(const it of doc.items) if(ids.has(it.id)&&rfLk(it)){ ids.delete(it.id); rfLkToast(); } for(const it of doc.items) if(ids.has(it.id)&&it.t==='dxf'&&it.pin) ids.delete(it.id); /* a pinned underlay stays */ let best=null, bd=18; const CT=contOf(ids); if(CT){ for(const g of CT.G){ const q=toS(g), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd){ bd=d; best=g; } } } else for(const it of doc.items){ if(!ids.has(it.id)) continue; for(const g of gripsOf(it)){ const q=toS(g), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd){ bd=d; best=g; } } } if(!best&&CT){ const hh=hit(p.x,p.y); if(hh&&ids.has(hh.id)) best=CT.G[0]; } if(!best){ const hh=hit(p.x,p.y); if(hh&&ids.has(hh.id)){ const G=gripsOf(hh); if(hh.t==='dxf'){ let b2=1e18; for(const g of G){ const q=toS(g), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<b2){ b2=d; best=g; } } } else best=G.find(g=>g.k==='c')||G[0]; } } if(!best&&!hit(p.x,p.y)) press.mvExit=true; if(best){ const S={}; for(const it of doc.items) if(ids.has(it.id)) S[it.id]=JSON.parse(JSON.stringify(it)); press.pan=false; press.mvb={g:{x:best.x,y:best.y},gk:best.k,ids,snap:JSON.stringify(S),T:mvTargets(ids),started:false}; mvGuide=null; redraw(); return; } }
   if(tool==='select'&&selMode==='multi'){ press.mt=true; const hh=hit(p.x,p.y), S=selIds(); if(hh&&S.size>1&&S.has(hh.id)){ press.pan=false; press.sd=startObjDrag(S,p,true); } return; }
   if(tool==='align'){ press.pan=true; press.alT=true; return; }
@@ -4270,7 +4270,7 @@ function endPtr(e,cancel){ if(copyHi&&press&&press.moved&&(press.sd||press.mv||p
   if(pr.primDraw){ primDrawUp(pr.primDraw,pos(e),pr.moved,cancel); return; }
   if(pr.furn){ const g=furnGhost; furnGhost=null; if(g) furnPlace(g); return; }
   if(pr.secG){ secGripUp(pr.secG,pr.moved); return; }
-  if(pr.frot){ const R=pr.frot; if(R.lbl&&!pr.moved){ contRotEdit(R.T); return; } if(R.st){ persist(); panelKey=''; syncPanel(); } redraw(); return; }
+  if(pr.frot){ const R=pr.frot; if(R.ax0){ setAxis(R.ax0); R.ax0=null; } if(R.lbl&&!pr.moved){ contRotEdit(R.T); return; } if(R.st){ persist(); panelKey=''; syncPanel(); } redraw(); return; }
   if(tool==='sec'&&!pr.moved){ secTap(pos(e)); return; }
   if(pr.treePlace){ const w=toW(pos(e).x,pos(e).y), T=treeDef(); pushUndo(); const o={id:uid(),t:'tree',p:{x:r3(w.x),y:r3(w.y)},sp:T.sp,h:T.h,cd:T.cd,cb:T.cb,td:T.td,z0:T.z0}; doc.items.push(o); selId=o.id; persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); toast(TREEN[o.sp]+' '+fmt(o.h)+' мм. Можно ставить ещё; меню — вид и размеры'); return; }
   if(pr.colG){ const w=toW(pos(e).x,pos(e).y); let best=null,bd=colSnapR(); for(const X of colGList()){ const dd=Math.hypot(X.x-w.x,X.y-w.y); if(dd<=bd){ bd=dd; best=X; } } if(best){ const k=colKey(best); if(colGx.has(k)) colGx.delete(k); else colGx.add(k); panelKey=''; syncPanel(); } redraw(); return; }
@@ -7423,7 +7423,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.4':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.5':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
