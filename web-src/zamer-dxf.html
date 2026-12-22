@@ -4292,7 +4292,7 @@ function armLabel(lh){ const key=lh.id+'|'+(lh.kind||''), now=Date.now();
   if(lastLabelTap&&lastLabelTap.key===key&&now-lastLabelTap.t<450){ lastLabelTap=null; return true; }
   lastLabelTap={key,t:now}; return false; }
 function hitLabel(sx,sy){ let best=null,bd=22;
-  for(const h of labelHits){ const inB=h.bw&&Math.abs(sx-h.x)<=h.bw&&Math.abs(sy-h.y)<=h.bh; if(h.kind==='room'&&!inB) continue; const d=inB?(h.kind==='room'?1:0):Math.hypot((sx-h.x)*0.6,sy-h.y); if(d<bd){bd=d;best=h;} } return best; }
+  for(const h of labelHits){ const inB=h.bw&&Math.abs(sx-h.x)<=h.bw&&Math.abs(sy-h.y)<=h.bh; if(h.kind==='room'&&!inB) continue; const d=inB?(h.kind==='room'?21.5:0):Math.hypot((sx-h.x)*0.6,sy-h.y); if(d<bd){bd=d;best=h;} } return best; } /* a room name is under everything else: a dimension number over it wins */
 /* existing text under the finger (inside its box) */
 function hitTextLabel(sx,sy){ for(let k=labelHits.length-1;k>=0;k--){ const h=labelHits[k]; if(h.kind==='tx'&&h.bw&&Math.abs(sx-h.x)<=h.bw+4&&Math.abs(sy-h.y)<=h.bh+4) return h; } return null; }
 let lastTxTap=null;
@@ -7378,7 +7378,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.8':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.9':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
