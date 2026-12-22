@@ -685,7 +685,8 @@ let view={cx:0,cy:0,scale:.1};
 let W=0,H=0,DPR=1;
 let chain={pts:[],ids:[]};
 let live=null;          // current preview point (world) for line tool
-const KP={touch:matchMedia('(pointer: coarse)').matches||('ontouchstart' in window), el:null, inp:null, t:0};
+const KP={touch:matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)||navigator.maxTouchPoints>0, el:null, inp:null, t:0};
+/* the finger decides: a touch opens our compact keypad, a mouse the usual keyboard */ window.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch'||e.pointerType==='pen') KP.touch=true; else if(e.pointerType==='mouse') KP.touch=false; },true);
 let holeMv=null, lastHoleTap=null, dimTapA=null, shpTapA=null, helpUntil=0, helpT=0, liveSnap=null;      // 'end' | 'align' | null
 let alignGuide=null, snapLvTag=null, stvorGuide=null;
 let dragA=null, dragB=null; // rect/dim draft
@@ -3171,7 +3172,7 @@ function drawItem0(it,sel){
       ctx.strokeStyle=col;ctx.lineWidth=lwPx(it,it.L==='walls'?2.6:it.L==='open'?2:1.5);
       const dsh=ltDash(it); if(dsh.length) ctx.setLineDash(dsh); else if(it.L==='open'){ctx.setLineDash([6,4]);} line(a,b); ctx.setLineDash([]);
     }
-    if((doc.settings.wallLabels||sel)&&tmpTarget()!==it){
+    if((doc.settings.wallLabels||sel)&&(tmpTarget()!==it||selLenHid(it))){
       const len=Math.hypot(it.b.x-it.a.x,it.b.y-it.a.y), sl=Math.hypot(b.x-a.x,b.y-a.y);
       if(sl>42){
         const u={x:(it.b.x-it.a.x)/len,y:(it.b.y-it.a.y)/len},n={x:-u.y,y:u.x};
@@ -3463,8 +3464,9 @@ function adSet(A,deg){ const G=adGeom(A); if(!G) return; if(!(deg>0&&deg<180)){ 
   if(shared){ turnWall(W,{...shared},delta); }
   else { const oa={...W.a}, ob={...W.b}; moveCoincident(oa,rot(oa,G.V),null); moveCoincident(ob,rot(ob,G.V),null); }
   syncDims(); persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); const g2=adGeom(A); toast('Угол '+(g2?fmtDeg(g2.ang):fmtDeg(deg))); }
+const selLenHid=it=>!!it&&isWall(it)&&tool==='select'&&!(press&&press.moved);
 function drawSelTemp(){ const o=C.sel; C.sel=C.td||o; try{ drawSelTemp0(); } finally{ C.sel=o; } } /* the wall's own length and angle: violet and dashed, like all temporary dimensions */
-function drawSelTemp0(){ if(blkMk&&tool==='select') return; const it=tmpTarget(); if(!it) return; const len=lineLen(it); if(len<1) return;
+function drawSelTemp0(){ if(blkMk&&tool==='select') return; const it=tmpTarget(); if(!it) return; const len=lineLen(it); if(len<1) return; if(selLenHid(it)) return; /* a tapped wall: only the dimensions across it; its length is the grey label */
   const u=unit(it.a,it.b), n=lft(u), sd=isWall(it)?(it.side||0):0, sg=sd>0?-1:1, o=isWall(it)?offs(it):{L:0,R:0}, ext=sg>0?o.L:o.R;
   const k=1/view.scale, off=ext+26*k, P=(q,f)=>({x:q.x+n.x*sg*f,y:q.y+n.y*sg*f});
   const A=P(it.a,off), B=P(it.b,off);
@@ -4403,7 +4405,10 @@ function closeInline(apply){
     else moveCoincident(ob,nb,null); }
   if(h.mvW&&doc.items.some(i=>i.id===h.mvW)) selId=h.mvW; persist(); panelKey=''; syncPanel(); redraw(); toast(h.mvW?'Размер '+fmt(L)+' мм: '+((t=>t==='line'?'стена сдвинута':'объект сдвинут')((doc.items.find(i=>i.id===h.mvW)||{}).t)):'Длина: '+fmt(L)+' мм');
 }
-ied.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();closeInline(true);} else if(e.key==='Escape'){e.preventDefault();closeInline(false);} });
+ied.enterKeyHint='done';
+/* Enter from any keyboard: a phone keyboard may still be composing the number — take it a moment later */ const iedEnter=()=>{ if(ied._ent) return; ied._ent=1; setTimeout(()=>{ ied._ent=0; if(inlineH) closeInline(true); },30); };
+ied.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.keyCode===13){e.preventDefault();iedEnter();} else if(e.key==='Escape'){e.preventDefault();closeInline(false);} });
+ied.addEventListener('beforeinput',e=>{ if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph'){ e.preventDefault(); iedEnter(); } });
 // на телефоне после касания браузер шлёт «эмулированные» mousedown/click — они уводят фокус и сразу закрывали ввод
 let inlineOpenT=0;
 ied.addEventListener('blur',()=>{ if(inlineH&&Date.now()-inlineOpenT<600){ setTimeout(()=>{ if(inlineH){ ied.focus(); } },0); return; } closeInline(true); });
@@ -7373,7 +7378,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.7':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.8':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
