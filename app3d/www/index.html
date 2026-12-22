@@ -7244,7 +7244,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.2.97':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.2.98':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -7423,6 +7423,7 @@ function buildDXF0(d,all,rec){
       const PL3=(L,P)=>{ if(!P||P.length<2) return; for(const q of P) ext({x:q[0],y:q[1]}); if(rec) rec.push({k:'P3',lay:lay(L),col:COL[L]||7,P:P.map(q=>[q[0],q[1],q[2]])}); g(0,'POLYLINE');g(8,lay(L));g(62,COL[L]||7);g(66,1);g(10,0);g(20,0);g(30,0);g(70,8); for(const q of P){ g(0,'VERTEX');g(8,lay(L));g(10,num(q[0]));g(20,num(q[1]));g(30,num(q[2]));g(70,32); } g(0,'SEQEND');g(8,lay(L)); };
       const ARC=(L,c,r,a1,a2)=>{if(rec)rec.push({k:'A',lay:lay(L),col:COL[L]||7,c:{x:c.x,y:c.y},r,a1,a2,z});ext({x:c.x-r,y:c.y-r});ext({x:c.x+r,y:c.y+r});g(0,'ARC');g(8,lay(L));g(62,COL[L]||7);g(10,num(c.x));g(20,num(c.y));g(30,num(z));g(40,num(r));g(50,num(a1));g(51,num(a2));};
       if(all) TEXT('TEXT',{x:0,y:-th*4},th*1.5,d.levels[li].name+' '+fmtElev(d.levels[li].elev),0);
+      if(!all&&!blk) d.levels.forEach((Lj,lj)=>{ if(lj===li) return; for(const c of Lj.items){ if(c.t!=='cab') continue; let P=null; d.curLv=lj; try{ P=cabPath(c,lj); }catch(_){} d.curLv=li; if(P&&P.length>1) PL3(cabDxfLay(c),P); } }); /* one level: cables of other levels too (a roof cable goes down to the inverter) — each its own 3D polyline */
       // дуга по параметрам t0..t1 и смещению k → ARC (всегда против часовой)
       const ARCT=(L,G,k,t0,t1)=>{ if(t1-t0<1e-6) return; const rr=G.r-k*(G.ccw?1:-1), A0=(G.a0+G.sw*t0)*180/Math.PI, A1=(G.a0+G.sw*t1)*180/Math.PI;
         if(G.ccw) ARC(L,G.c,rr,A0,A1); else ARC(L,G.c,rr,A1,A0); };
@@ -7550,7 +7551,7 @@ function model3DFaces(){ const M=vAll(()=>mechOff(buildModel)), out=[], K=p=>Mat
 // элементы для AutoCAD: каждый объект (стена, крыша, окно, панель…) — одна многогранная сеть: общие вершины, грани по индексам (минус — невидимое ребро)
 // слой кабеля в DXF/DWG: по виду (DC — красный, AC — голубой, АКБ — оранжевый)
 function cabDxfLay(c){ const k=cabKind(c); return k==='ac'?'CABLE_AC':k==='bat'?'CABLE_BAT':'CABLE_DC'; }
-function cab3DLines(){ const out=[]; doc.levels.forEach((L,li)=>{ if(L.gp) return; for(const c of L.items){ if(c.t!=='cab') continue; let P=null; try{ P=onLvG(li,()=>cabPath(c,li)); }catch(_){} if(P&&P.length>1){ const lay=cabDxfLay(c); out.push({lay,col:{CABLE_DC:1,CABLE_AC:4,CABLE_BAT:30}[lay],P}); } } }); return out; }
+function cab3DLines(){ const out=[]; doc.levels.forEach((L,li)=>{ for(const c of L.items){ if(c.t!=='cab') continue; let P=null; try{ P=onLvG(li,()=>cabPath(c,li)); }catch(_){} if(P&&P.length>1){ const lay=cabDxfLay(c); out.push({lay,col:{CABLE_DC:1,CABLE_AC:4,CABLE_BAT:30}[lay],P}); } } }); return out; }
 function model3DElems(F){ const G=new Map(), out0=[]; for(const f of F){ let e=G.get(f.key); if(e&&e.V.length/3>30000){ out0.push(e); e=null; } if(!e){ e={lay:f.lay,col:f.col,V:[],F:[],ix:new Map()}; G.set(f.key,e); }
     const id=p=>{ const k=Math.round(p[0]*1000)+','+Math.round(p[1]*1000)+','+Math.round(p[2]*1000); let i=e.ix.get(k); if(i==null){ i=e.V.length/3+1; e.ix.set(k,i); e.V.push(p[0],p[1],p[2]); } return i; };
     const a=id(f.v[0]), b=id(f.v[1]), c=id(f.v[2]); if(a===b||b===c||a===c) continue; e.F.push(f.fl&1?-a:a, f.fl&2?-b:b, f.fl&8?-c:c, 0); }
@@ -12660,7 +12661,7 @@ let exRoof='with'; try{ const r0=localStorage.getItem('zamer-exroof'); if(['with
 // копия чертежа для экспорта: без крыш или «план крыши» (крыша + стены её этажа)
 function docVariant(mode){ const d=attachItems(JSON.parse(JSON.stringify(doc))); d.curLv=doc.curLv;
   if(mode==='noroof') d.levels.forEach(L=>{ L.items=L.items.filter(i=>i.t!=='roof'); });
-  else { d.levels.forEach(L=>{ const has=L.items.some(i=>i.t==='roof'); L.items=has?L.items.filter(i=>i.t==='roof'||isWall(i)||i.t==='chim'||isHole(i)):[]; });
+  else { d.levels.forEach(L=>{ const has=L.items.some(i=>i.t==='roof'); L.items=has?L.items.filter(i=>i.t==='roof'||isWall(i)||i.t==='chim'||isHole(i)||i.t==='cab'||i.t==='dev'):L.items.filter(i=>i.t==='cab'||i.t==='dev'); });
     const k=d.levels.findIndex(L=>L.items.some(i=>i.t==='roof')); if(k>=0){ d.curLv=k; d.levels[k].name=(d.levels[k].name||'')+' — план крыши'; } }
   return d; }
 function withDoc(d,fn){ const save=doc; doc=d; try{ return fn(); } finally{ doc=save; } }
