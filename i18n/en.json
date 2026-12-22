@@ -6125,5 +6125,6 @@
 "Этот разрез — отдельным PDF": "This section as its own PDF",
 "Не соответствует: линия разреза короче 300 мм": "Invalid: section line shorter than 300 mm",
 "Разрез пуст: линия не пересекает модель": "Empty section: the line does not cross the model",
-"Разрез: 2 касания — линия разреза, 3-е — куда смотрит": "Section: 2 taps — the cut line, the 3rd — the view side"
+"Разрез: 2 касания — линия разреза, 3-е — куда смотрит": "Section: 2 taps — the cut line, the 3rd — the view side",
+"Материал стены": "Wall material"
 }
