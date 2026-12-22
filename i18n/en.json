@@ -6114,5 +6114,16 @@
 "Ш×Д×В, мм": "W×D×H, mm",
 "Не соответствует: размер от 50 мм": "Invalid: size from 50 mm",
 "Не соответствует: размер от 10 мм": "Invalid: size from 10 mm",
-"Мебель: кровати, диваны, столы, стулья, шкафы, кухня, сантехника, свет, декор": "Furniture: beds, sofas, tables, chairs, wardrobes, kitchen, bathroom, lights, decor"
+"Мебель: кровати, диваны, столы, стулья, шкафы, кухня, сантехника, свет, декор": "Furniture: beds, sofas, tables, chairs, wardrobes, kitchen, bathroom, lights, decor",
+"Разрез": "Section",
+"Разрезы": "Sections",
+"Открыть разрез": "Open section",
+"Развернуть": "Flip",
+"Смотреть в другую сторону": "Look the other way",
+"В отчёт PDF": "In PDF report",
+"Включить разрез в общий PDF-отчёт": "Include the section in the PDF report",
+"Этот разрез — отдельным PDF": "This section as its own PDF",
+"Не соответствует: линия разреза короче 300 мм": "Invalid: section line shorter than 300 mm",
+"Разрез пуст: линия не пересекает модель": "Empty section: the line does not cross the model",
+"Разрез: 2 касания — линия разреза, 3-е — куда смотрит": "Section: 2 taps — the cut line, the 3rd — the view side"
 }
