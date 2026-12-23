@@ -170,7 +170,9 @@ select.inp{font-family:var(--f-ui);font-size:13px;width:auto;padding-right:6px}
 .lygw .lgdd{flex:1;min-width:0;min-height:34px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 8px}.lygw .lgdd span{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lygw .lgt{width:40px;height:16px;border-radius:3px;border:1px solid #999;display:block;flex:none;background:repeating-linear-gradient(45deg,transparent 0 5px,#9995 5px 6px)}
 .lygw .lgc{width:36px;min-height:34px;padding:0;display:grid;place-items:center;flex:none;position:relative}.lygw .lgc i{width:20px;height:20px;border-radius:4px;border:1px solid #888;display:block}.lygw .lgc input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.lygw .lgc0{width:36px;flex:none}
-.lygw .lgl{padding-left:106px}.lygw .lgcs{display:flex;gap:4px;flex-wrap:wrap;padding-left:106px}
+.lygw .lgl{display:flex;flex-direction:column;gap:2px;margin:-2px 42px 2px 106px;padding:3px;max-height:236px;overflow-y:auto;border:1px solid var(--line,#444);border-radius:8px;background:var(--panel,#1d2124)}
+.lygw .lgl .btn{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:32px;padding:0 8px;border:0;font:600 13px var(--f-ui,system-ui);text-align:left;white-space:nowrap}
+.lygw .lgl .btn img,.lygw .lgl .btn .lgt{flex:none}.lygw .lgl .btn[aria-pressed="true"]{background:var(--acc-bg,#2b3a4d);outline:1px solid var(--acc,#4c8dff)}.lygw .lgcs{display:flex;gap:4px;flex-wrap:wrap;padding-left:106px}
 .lygw .lgf{display:flex;justify-content:space-between;align-items:center;gap:8px;font:11px var(--f-ui,system-ui);color:var(--muted)}.lygw .lgf .btn{min-height:32px}
 .secb::after{content:"";position:absolute;right:2px;bottom:2px;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.7;pointer-events:none}
 .secb b{font-weight:700;font-size:13px;padding-right:4px}
@@ -7784,7 +7786,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.26':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.27':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
