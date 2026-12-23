@@ -6231,5 +6231,10 @@
 "Секущая плоскость": "Cut plane",
 "Подложка (пунктир)": "Underlay (dashed)",
 "Этаж подложки": "Underlay level",
-"Секущий диапазон: высота разреза плана и подложка — для этого этажа": "View range: plan cut height and underlay — for this level"
+"Секущий диапазон: высота разреза плана и подложка — для этого этажа": "View range: plan cut height and underlay — for this level",
+"Разное": "Misc",
+"Легковой автомобиль": "Car",
+"Внедорожник": "Off-road SUV",
+"Цвет контура на плане": "Plan outline colour",
+"Прозрачность, %": "Transparency, %"
 }
