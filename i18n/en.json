@@ -6163,5 +6163,22 @@
 "Горизонтальный": "Horizontal",
 "Вертикальный": "Vertical",
 "Земля": "Earth",
-"Изоляция": "Insulation"
+"Изоляция": "Insulation",
+"Слои стены": "Wall layers",
+"ко всем выбранным": "to all selected",
+"слой": "layer",
+"Слой снаружи": "Layer outside",
+"Удалить слой": "Delete layer",
+"Основа — несущий слой: он меняется при вводе толщины стены": "Core — the structural layer: it changes when you enter the wall thickness",
+"Основа: толщина стены минус остальные слои": "Core: wall thickness minus the other layers",
+"Слои заданы для выбранных стен": "Layers set for the selected walls",
+"Материалы стен (по слоям)": "Wall materials (by layers)",
+"Мин. вата": "Mineral wool",
+"Пенопласт": "EPS foam",
+"Шпатлёвка": "Putty",
+"Гипсокартон": "Plasterboard",
+"Плитка": "Tiles",
+"Точки": "Dots",
+"Площадь, м²": "Area, m²",
+"Объём, м³": "Volume, m³"
 }
