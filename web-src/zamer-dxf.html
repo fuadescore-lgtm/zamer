@@ -6379,7 +6379,7 @@ function meRender(M){ const key='MSE|'+M.G.map(o=>o.li+':'+o.id).join(',')+'|'+(
   const n=M.G.length, nm=(CATN1[M.c]||CATN[M.c]||'Выбрано'), vw=!!inView();
   const OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', CX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const pre=IDEL()+(vw?'':IB('grpMove','mv','Переместить: возьмите за любой угол и поставьте на точку',selMode==='mv'||mvB?'on':''))+ICOPY()+(vw?'':IB('grpRot','rot','Повернуть группу'))+`<div class="title" data-meg="1">${esc(nm)} <b>${n}</b></div>`;
-  const post=selMode==='multi'?`<button class="ibn cxb" data-act="msCancel" title="Отмена" aria-label="Отмена">${CX}</button><button class="ibn okb" data-act="msDone" title="Готово" aria-label="Готово">${OK}</button>`:ISELN();
+  const post=R.querySelector('[data-act="detOk"]')?'' /* detail open: its own ✓ goes back, one ✓ only */:selMode==='multi'?`<button class="ibn cxb" data-act="msCancel" title="Отмена" aria-label="Отмена">${CX}</button><button class="ibn okb" data-act="msDone" title="Готово" aria-label="Готово">${OK}</button>`:ISELN();
   for(const t of [...R.querySelectorAll('.title')]) if(!t.dataset.meg) t.remove();
   panelKey=key; panel.innerHTML=pre+R.innerHTML+post; panel.hidden=false;
   { const lb=panel.querySelector('[data-act="colLk"]'); if(lb){ const st=colGrpState(M.G); lb.outerHTML=colLkB('colLk',st.on,!st.at)+`<span class="lbl">на пересечениях: ${st.at} из ${st.n}</span>`; } } for(const el of panel.querySelectorAll('input[type=checkbox][data-vary]')) el.indeterminate=true;
@@ -6402,7 +6402,7 @@ function mePopApply(P,b){ const bs=meSig(b), S=meSave(); meBusy=true; ME_U={push
   finally{ meRest(S); meBusy=false; ME_U=null; }
   persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); }
 panel.addEventListener('click',e=>{ if(!MSE||meBusy||!MSE.G||!panelKey.startsWith('MSE|')) return; const b=e.target.closest('button'); if(!b||!panel.contains(b)||b.closest('[data-meg]')) return; const a=b.dataset.act;
-  if(a==='detail'){ e.stopImmediatePropagation(); MSE.det=!MSE.det; panelKey=''; syncPanel(); return; } if(a&&ME_DROP.has(a)) return;
+  if(a==='detail'){ e.stopImmediatePropagation(); MSE.det=!MSE.det; panelKey=''; syncPanel(); return; } if(a==='detOk'){ e.stopImmediatePropagation(); const ae=document.activeElement; if(ae&&panel.contains(ae)) ae.blur(); MSE.det=false; panelKey=''; syncPanel(); return; } /* back to the selection bar with its ✕ ✓ */ if(a&&ME_DROP.has(a)) return;
   if(a==='tpPop'){ e.stopImmediatePropagation(); e.preventDefault(); vwTpOpen(b,MSE.G.map(o=>{ const L=doc.levels[o.li]; return L&&L.items.find(i=>i.id===o.id); })); return; }
   if(a==='lyPop'){ e.stopImmediatePropagation(); e.preventDefault(); const W=MSE.G.map(o=>{ const L=doc.levels[o.li]; return L&&L.items.find(i=>i.id===o.id); }).filter(i=>i&&isWall(i)&&!isArc(i)); if(W.length) lyMenu(W[0],false,W); return; } /* the wall type for all the walls being edited */
   if(a==='matPop'){ e.stopImmediatePropagation(); e.preventDefault(); matOpen(b,MSE.G.map(o=>{ const L=doc.levels[o.li]; return L&&L.items.find(i=>i.id===o.id); })); return; }
@@ -6491,7 +6491,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
       <button class="btn" data-act="imgCal" title="Масштаб по двум точкам и размеру">⟷ Масштаб</button>${IB('imgAl','rot',(sel.geo?'Выровнять карту':'Выровнять картинку')+': по двум точкам, по стене плана или вручную'+(sel.geo?' — север проекта встанет по карте':''))}${IDEL()}`;
   } else if(xSel&&tool==='select'){ const GL=planGrp();
     h=`${grpHTML(GL,'',2)}${ICOPY()}${IDEL()}${ISELN()}`;
-  } else if(tool==='select'&&moveSel.size&&selIds().size){ const GL=planGrp(), det=detailSel==='*', hasL=GL.some(o=>o.it.t==='line');
+  } else if(tool==='select'&&moveSel.size&&selIds().size){ const GL=planGrp(), det=detailSel==='*', hasL=GL.some(o=>o.it.t==='line'&&!isWall(o.it));
     h=det?`${grpHTML(GL,'',true)}${colorBtns(null,true)}${hasL?`<select class="inp" id="gLayer" title="Слой линий и стен" style="width:auto"><option value="">Слой…</option>${['walls','open','misc'].map(k=>`<option value="${k}">${LAYERS[k].n}</option>`).join('')}</select>`:''}
       <div class="fld"><label for="mvLen">Сдвиг, мм</label><input class="inp xs" id="mvLen" inputmode="decimal" autocomplete="off" placeholder="500"></div>
       <div class="dirs" role="group" aria-label="Направление сдвига"><button data-mdir="180" aria-label="Влево">←</button><button data-mdir="90" aria-label="Вверх">↑</button><button data-mdir="270" aria-label="Вниз">↓</button><button data-mdir="0" aria-label="Вправо">→</button></div>${IB('selAll','all','Выбрать все')}`
@@ -6671,7 +6671,7 @@ function syncPanel0(){ try{ syncTop(); }catch(_){} if(isLnSk(planEd)){ if(doc.cu
         <span style="display:contents">
         ${sel.L==='walls'?`${sideSeg('pside',sel.side||0)}${isWall(sel)?wallJoinSegs(sel):''}`:''}
         ${colorBtns(sel)}
-        <select class="inp" id="pLayer" title="Слой" style="width:auto">${['walls','open','misc'].map(k=>`<option value="${k}"${sel.L===k?' selected':''}>${LAYERS[k].n}</option>`).join('')}</select></span>`;
+        ${sel.L==='walls'?'':`<select class="inp" id="pLayer" title="Слой" style="width:auto">${['walls','open','misc'].map(k=>`<option value="${k}"${sel.L===k?' selected':''}>${LAYERS[k].n}</option>`).join('')}</select>`}</span>`; /* a wall needs no layer list */
     } else if(sel.t==='fnd'){ const D=fndDef(), G=fndG(sel), vol=fndVol(sel)/1e9, F=(id,l,v,t)=>`<div class="fld inl"><label for="${id}"${t?` title="${t}"`:''}>${l}</label><input class="inp sm" id="${id}" inputmode="decimal" value="${v}"></div>`, zt=sel.zt!=null?+sel.zt:D.zt;
       h=`<div class="title">Фундамент <b>${FNDN[sel.k]||''}</b><span class="lbl">${vFmt(vr(vol,2),2)} м³</span></div>${['pad','step','cup','pile'].includes(sel.k)?`${IDD(SVGI(FNDI[sel.k]),'Вид фундамента: '+FNDN[sel.k],'data-fsk="1"')}`:''}${sel.k==='slab'?F('fTH','Толщина',+sel.th||D.th):sel.k==='strip'?F('fW','Ширина',+sel.w||D.w)+F('fDP','Глубина',+sel.dep||D.dep,'Низ ленты от уровня'):sel.k==='pile'?F('fDI','Ø сваи',+sel.dia||D.dia)+F('fDP','Глубина',+sel.dep||D.pdep,'Низ сваи от уровня')+F('fA','Оголовок',+sel.a||400):F('fA','a',+sel.a||D.a)+F('fB','b',+sel.b||D.b)+F('fH','Подушка',+sel.h||D.h,'Толщина подушки')+F('fDP','Глубина',+sel.dep||D.dep,'Низ от уровня')}${F('fZT','Верх',zt,'Верх фундамента от уровня (обычно −50)')}${ICOPY()}${IDEL()}${lvSel(sel)}`;
     } else if(sel.t==='beam'){ const g=beamG(sel), own=sel.zt!=null;
@@ -7784,7 +7784,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.32':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.33':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
