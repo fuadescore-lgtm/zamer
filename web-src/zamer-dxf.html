@@ -7665,7 +7665,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.23':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.24':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9056,10 +9056,17 @@ function wallTopProfile(it,li){ let cov=wallRoofs(it,li); if(!cov) return null; 
   return {Lp,Rp,z1:zc,zt:z1}; }
 wallTopProfile=memoG('wallTopProfile',wallTopProfile);
 function wallRoofMesh(M,it,li,col){ const T=wallTopProfile(it,li); if(!T) return; const {Lp,Rp,z1}=T, n=Lp.length; M.pcN=(M.pcN||0)+1;
-  /* the part above the wall body is a closed piece: its own bottom on the body's top, so a cut through it is filled */ for(let k=0;k<n-1;k++){ const a=Lp[k],b=Lp[k+1],c=Rp[k+1],d=Rp[k]; if(Math.max(a.z,b.z,c.z,d.z)<=z1+0.5) continue; addQuad(M,[a.x,a.y,z1],[b.x,b.y,z1],[c.x,c.y,z1],[d.x,d.y,z1],col,'wall'); }
+
   const side=(A,B)=>{ if(A.z<=z1+0.5&&B.z<=z1+0.5) return; addQuad(M,[A.x,A.y,z1],[B.x,B.y,z1],[B.x,B.y,B.z],[A.x,A.y,A.z],col,'wall'); };
   // проёмы во фронтоне (выше низа фронтона): грани стены — столбиками с вырезом проёмов, плюс откосы
   const HZ=isArc(it)?[]:wallPieces(it,li).filter(q=>q.hole&&q.zb>z1+0.5).map(q=>({s0:q.sa,s1:q.sb,za:Math.max(q.za,z1),zb:q.zb,h:q.h}));
+  /* the part above the wall body is a closed piece: its own bottom on the body's top (so a cut through it is filled), open where an opening passes through that line */
+  { const u0=unit(it.a,it.b), sOf0=P=>(P.x-it.a.x)*u0.x+(P.y-it.a.y)*u0.y, GAP=HZ.filter(H=>H.za<=z1+0.5).map(H=>[H.s0,H.s1]);
+    const at=(A,B,s)=>{ const sa=sOf0(A), sb=sOf0(B), t=Math.abs(sb-sa)<1e-6?0:(s-sa)/(sb-sa); return [A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t,z1]; };
+    for(let k=0;k<n-1;k++){ const a=Lp[k],b=Lp[k+1],c=Rp[k+1],d=Rp[k]; if(Math.max(a.z,b.z,c.z,d.z)<=z1+0.5) continue; const lo=Math.min(sOf0(a),sOf0(d)), hi=Math.max(sOf0(b),sOf0(c)); let segs=[[Math.min(lo,hi),Math.max(lo,hi)]];
+      for(const [g0,g1] of GAP){ const nx=[]; for(const [x0,x1] of segs){ if(g1<=x0||g0>=x1){ nx.push([x0,x1]); continue; } if(g0>x0) nx.push([x0,g0]); if(g1<x1) nx.push([g1,x1]); } segs=nx; }
+      if(segs.length===1&&!GAP.length){ addQuad(M,[a.x,a.y,z1],[b.x,b.y,z1],[c.x,c.y,z1],[d.x,d.y,z1],col,'wall'); continue; }
+      for(const [x0,x1] of segs){ if(x1-x0<0.5) continue; addQuad(M,at(a,b,x0),at(a,b,x1),at(d,c,x1),at(d,c,x0),col,'wall'); } } }
   if(HZ.length){ const u=unit(it.a,it.b), nv=lft(u), sOf=P=>(P.x-it.a.x)*u.x+(P.y-it.a.y)*u.y, Wp=(s,z,P0)=>{ const d=(P0.x-it.a.x)*nv.x+(P0.y-it.a.y)*nv.y; return [it.a.x+u.x*s+nv.x*d,it.a.y+u.y*s+nv.y*d,z]; };
     for(const [P,rev] of [[Lp,true],[Rp,false]]) for(let k=0;k<n-1;k++){ const A=P[k],B=P[k+1], sa=sOf(A), sb=sOf(B); if(A.z<=z1+0.5&&B.z<=z1+0.5) continue; const lo=Math.min(sa,sb), hi=Math.max(sa,sb), zt=s=>Math.abs(sb-sa)<1e-6?A.z:A.z+(B.z-A.z)*(s-sa)/(sb-sa);
       const cuts=[lo,hi]; for(const H of HZ){ if(H.s0>lo&&H.s0<hi) cuts.push(H.s0); if(H.s1>lo&&H.s1<hi) cuts.push(H.s1); } cuts.sort((a,b)=>a-b);
