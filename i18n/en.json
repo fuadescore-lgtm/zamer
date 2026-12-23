@@ -6214,5 +6214,12 @@
 "Не удалось сохранить вид": "Could not save the view",
 "Не удалось отправить вид": "Could not send the view",
 "Этот вид": "This view",
-"Рамка сечения и её ручки": "The section frame and its grips"
+"Рамка сечения и её ручки": "The section frame and its grips",
+"Графика слоя": "Layer graphics",
+"Графика слоя: штриховка разреза и поверхность": "Layer graphics: cut pattern and surface",
+"Поверхность": "Surface",
+"3D и фасады": "3D and facades",
+"Штриховки разреза": "Cut patterns",
+"По материалу": "By material",
+"к материалу": "to material"
 }
