@@ -163,8 +163,8 @@ select.inp{font-family:var(--f-ui);font-size:13px;width:auto;padding-right:6px}
 .lym .lytl{padding-left:26px}.lym .lytl .btn{justify-content:space-between!important;gap:12px}.lym .lyq{opacity:.6;font-weight:400}
 .lym .lyft{display:flex;justify-content:space-between;align-items:center;gap:8px;font:12px var(--f-ui,system-ui)}.lym .lyft .btn{min-height:30px}
 .lym .lynote{font:11px var(--f-ui,system-ui);color:#e8590c}
-.tmenu.lygw{position:fixed;z-index:135;top:auto;right:auto;gap:5px;width:400px;max-width:calc(100vw - 16px)!important;overflow-y:auto}
-.lygw .lgh{display:flex;align-items:center;gap:8px}.lygw .lgh .mh{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lygw .lgh .ibn{width:34px;height:34px;flex:none}.lygw .lgh img{border-radius:5px}
+.tmenu.lygw{position:fixed;z-index:135;top:auto;right:auto;gap:5px;overscroll-behavior:contain;width:400px;max-width:calc(100vw - 16px)!important;overflow-y:auto}
+.lygw>*{flex-shrink:0}.lygw .lgh{display:flex;align-items:center;gap:8px}.lygw .lgh .mh{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lygw .lgh .ibn{width:34px;height:34px;flex:none}.lygw .lgh img{border-radius:5px}
 .tmenu.cutw{position:fixed;z-index:135;top:auto;left:auto;bottom:auto!important;height:auto!important;max-height:calc(100vh - 16px);overflow-y:auto;gap:6px;width:360px;max-width:calc(100vw - 16px)!important}
 .cutw .lgh{display:flex;align-items:center;gap:8px}.cutw .lgh .mh{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cutw .lgh .ibn{width:34px;height:34px;flex:none}
 .cutw .lgs{font:700 11px var(--f-ui,system-ui);letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-top:4px}
@@ -179,7 +179,7 @@ select.inp{font-family:var(--f-ui);font-size:13px;width:auto;padding-right:6px}
 .lygw .lgc{width:36px;min-height:34px;padding:0;display:grid;place-items:center;flex:none;position:relative}.lygw .lgc i{width:20px;height:20px;border-radius:4px;border:1px solid #888;display:block}.lygw .lgc input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.lygw .lgc0{width:36px;flex:none}
 .lygw .lgl{display:flex;flex-direction:column;gap:2px;margin:-2px 42px 2px 106px;padding:3px;max-height:236px;overflow-y:auto;border:1px solid var(--line,#444);border-radius:8px;background:var(--panel,#1d2124)}
 .lygw .lgl .btn{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:32px;padding:0 8px;border:0;font:600 13px var(--f-ui,system-ui);text-align:left;white-space:nowrap}
-.lygw .lgl .btn img,.lygw .lgl .btn .lgt{flex:none}.lygw .lgl .btn[aria-pressed="true"]{background:var(--acc-bg,#2b3a4d);outline:1px solid var(--acc,#4c8dff)}.lygw .lgcs{display:flex;gap:4px;flex-wrap:wrap;padding-left:106px}
+.lygw .lgl .btn img,.lygw .lgl .btn .lgt{flex:none}.lygw .lgl .btn[aria-pressed="true"]{background:rgba(59,91,219,.16);outline:1.5px solid #3b5bdb}.lygw .lgcs{display:flex;gap:4px;flex-wrap:wrap;padding-left:106px}
 .lygw .lgf{display:flex;justify-content:space-between;align-items:center;gap:8px;font:11px var(--f-ui,system-ui);color:var(--muted)}.lygw .lgf .btn{min-height:32px}
 .secb::after{content:"";position:absolute;right:2px;bottom:2px;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.7;pointer-events:none}
 .secb b{font-weight:700;font-size:13px;padding-right:4px}
@@ -1937,7 +1937,7 @@ function lyOutLeft(it,li){ const dx=it.b.x-it.a.x, dy=it.b.y-it.a.y, l=Math.hypo
   if(it._lyo&&it._lyo.k===key) return it._lyo.v; let inL=false, inR=false; try{ const RR=roomsCalc(li); const qL={x:m.x+n.x*(o.L+80),y:m.y+n.y*(o.L+80)}, qR={x:m.x-n.x*(o.R+80),y:m.y-n.y*(o.R+80)}; inL=RR.some(r=>roomIn(r,qL)); inR=RR.some(r=>roomIn(r,qR)); }catch(_){}
   const v=!(inL&&!inR); try{ Object.defineProperty(it,'_lyo',{value:{k:key,v},enumerable:false,configurable:true,writable:true}); }catch(_){} return v; }
 /* the layers as bands of the signed offset from the wall's line (left normal positive) */
-function lyBands(it,li){ const L=lyGet(it); if(!L||L.length<2) return null; const dx=it.b.x-it.a.x, dy=it.b.y-it.a.y, l=Math.hypot(dx,dy)||1, n={x:-dy/l,y:dx/l}, o=offs(it), left=lyOutLeft(it,li), B=[]; let d=left?o.L:-o.R;
+function lyBands(it,li){ const L=lyGet(it); if(!L||!L.length) return null; const dx=it.b.x-it.a.x, dy=it.b.y-it.a.y, l=Math.hypot(dx,dy)||1, n={x:-dy/l,y:dx/l}, o=offs(it), left=lyOutLeft(it,li), B=[]; let d=left?o.L:-o.R;
   for(const y of L){ const d2=left?d-y.t:d+y.t; B.push({m:y.m,g:y.g,t:y.t,z:y.z,f:y.f,lo:Math.min(d,d2),hi:Math.max(d,d2)}); d=d2; } B[0][left?'hi':'lo']+=left?1e4:-1e4; B[B.length-1][left?'lo':'hi']+=left?-1e4:1e4; /* the outer bands take what sticks out at the corners */ return {n,a:it.a,B,L}; }
 function lyWalls(it){ const S=new Set([it.id]); try{ for(const id of moveSel||[]) S.add(id); }catch(_){} return doc.items.filter(i=>S.has(i.id)&&isWall(i)&&!isArc(i)); }
 function wtList(){ const S=doc.settings||(doc.settings={}); if(!Array.isArray(S.wty)) S.wty=[]; return S.wty; }
@@ -1945,7 +1945,7 @@ function wtGet(id){ return id?wtList().find(t=>t.id===id)||null:null; }
 function wtCount(id){ let n=0; for(const L of doc.levels) for(const i of L.items) if(isWall(i)&&i.wt===id) n++; return n; }
 function lyThk(L){ return r1(L.reduce((a,l)=>a+l.t,0)); }
 /* store the layers on the walls: thickness = their sum; the outer and inner layers set the finish seen in 3D and on facades */
-function lyApply(walls,L){ for(const w of walls){ const c=L.map(l=>({m:l.m,t:r1(l.t),z:l.z,f:l.f,...(l.g?{g:l.g}:{})})); if(c.length<=1&&!w.wt){ delete w.ly; if(c[0]) w.w=c[0].t; continue; } w.ly=c; w.w=lyThk(c); if(c.length<2) continue;
+function lyApply(walls,L){ for(const w of walls){ const c=L.map(l=>({m:l.m,t:r1(l.t),z:l.z,f:l.f,...(l.g?{g:l.g}:{})})); if(c.length<=1&&!w.wt&&!(c[0]&&c[0].g)){ delete w.ly; if(c[0]) w.w=c[0].t; continue; } /* one layer with its own graphics is kept */ w.ly=c; w.w=lyThk(c); if(!c.length) continue;
     const m=w.mat||{}; for(const [side,l] of [['o',c[0]],['i',c[c.length-1]]]){ const S=lySurf(l); if(S) m[side]={...(m[side]&&m[side].k===S.k?m[side]:{}),...S}; else delete m[side]; if(m[side]&&!S.c) delete m[side].c; } if(Object.keys(m).length) w.mat=m; else delete w.mat; } }
 /* a type changed: every wall of it, on every level, gets its layers */
 function wtSpread(T){ for(const Lv of doc.levels) lyApply(Lv.items.filter(i=>isWall(i)&&i.wt===T.id),T.ly); }
@@ -2019,6 +2019,7 @@ function lyGfx(i,keep){ const D=lyMenu.D; if(!D||!D.ly[i]) return; let g=documen
     <div class="lgs">▾ ${tr('Штриховки разреза')}</div>${rowG('cf','Передний план')}${rowG('cb','Фон')}
     <div class="lgf"><button class="btn" data-lg="rs">↺ ${tr('Сброс')}</button><span>${tr('к материалу')} «${tr(M.n)}»</span></div>`;
   const m=document.getElementById('lyM'), r=m?m.getBoundingClientRect():{left:8,right:8,bottom:innerHeight-80,top:80}, W=g.offsetWidth;
+  { const ls=g.querySelector('.lgl,.lgcs'); if(ls) requestAnimationFrame(()=>ls.scrollIntoView({block:'nearest'})); }
   g.style.bottom=(innerHeight-r.bottom)+'px'; g.style.left=(r.right+8+W<=innerWidth-60?r.right+8:Math.max(8,Math.min(innerWidth-W-8,r.left)))+'px'; g.style.maxHeight=Math.max(200,r.bottom-8)+'px'; }
 function lyOk(w){ const D=lyMenu.D; if(!D) return; pushUndo(); const L=lyNorm(D.ly,0), targets=lyTargets(w);
   for(const T of D.nw) if(T.id===D.wt||wtCount(T.id)) wtList().push(T); /* new types are kept when used */
@@ -7841,7 +7842,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.31':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.32':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
