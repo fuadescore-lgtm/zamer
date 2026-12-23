@@ -6204,5 +6204,14 @@
 "Изменён тип": "Type changed",
 "Название типа": "Type name",
 "Слои стен (линии и штриховка)": "Wall layers (lines and hatch)",
-"Слои стен на плане: тонкие слои скрываются, когда план отдалён": "Wall layers on the plan: thin layers hide when zoomed out"
+"Слои стен на плане: тонкие слои скрываются, когда план отдалён": "Wall layers on the plan: thin layers hide when zoomed out",
+"Показать панель": "Show panel",
+"Скрыть панель": "Hide panel",
+"Сохранить текущий вид": "Save current view",
+"Сохранить текущий вид — JPEG или PDF": "Save the current view — JPEG or PDF",
+"Поделиться": "Share",
+"3D-вид": "3D view",
+"Не удалось сохранить вид": "Could not save the view",
+"Не удалось отправить вид": "Could not send the view",
+"Этот вид": "This view"
 }
