@@ -6202,5 +6202,7 @@
 "Применится ко всем стенам типа": "Applies to all walls of the type",
 "Применится к выбранным стенам": "Applies to the selected walls",
 "Изменён тип": "Type changed",
-"Название типа": "Type name"
+"Название типа": "Type name",
+"Слои стен (линии и штриховка)": "Wall layers (lines and hatch)",
+"Слои стен на плане: тонкие слои скрываются, когда план отдалён": "Wall layers on the plan: thin layers hide when zoomed out"
 }
