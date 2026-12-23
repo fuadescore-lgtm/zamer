@@ -3549,7 +3549,7 @@ function drawArcLine(it,sel){
     ctx.font=(sel?'600 ':'')+'12px '+FNUM;ctx.textAlign='center';ctx.textBaseline='middle';haloText(fmtU(G.L)+(sel?' · R'+fmtU(G.r):''),0,0,sel?C.sel:C.muted);ctx.restore(); }
   if(sel){ ctx.fillStyle=C.sel; for(const q of [it.a,it.b]){ const P=toS(q); ctx.fillRect(P.x-4,P.y-4,8,8); } }
 }
-function drawItem(it,sel){ if(vHidP(it)) return; if(planCutOn&&!sel){ const cc=cutCls(it); if(cc==='hide') return; if(cc==='above'){ planCutOn=false; try{ cutDash(()=>drawItem(it,sel)); } finally{ planCutOn=true; } return; } } if(planEd&&planEd.cfg&&planEd.cfg.ex&&planEd.cfg.ex.has(it.id)) return; /* in «Линии»: drawn by the sketch */ if(copyHi&&copyHi.has(it.id)){ const o=C.sel; C.sel='#2e9e4f'; try{ drawItem0(it,true); }finally{ C.sel=o; } return; } drawItem0(it,sel); }
+function drawItem(it,sel){ if(vHidP(it)) return; if(planCutOn&&!sel){ const cc=cutCls(it); if(cc==='hide') return; if(cc==='above'||cc==='below'){ planCutOn=false; try{ (cc==='above'?cutDash:cutThin)(()=>drawItem(it,sel)); } finally{ planCutOn=true; } return; } } if(planEd&&planEd.cfg&&planEd.cfg.ex&&planEd.cfg.ex.has(it.id)) return; /* in «Линии»: drawn by the sketch */ if(copyHi&&copyHi.has(it.id)){ const o=C.sel; C.sel='#2e9e4f'; try{ drawItem0(it,true); }finally{ C.sel=o; } return; } drawItem0(it,sel); }
 function drawItem0(it,sel){
   if(it.t==='grid'){ drawGrid2(it,sel); return; }
   if(it.t==='stair'){ drawStair(it,sel); if(sel) drawStairEdit(it); return; }
@@ -3743,12 +3743,14 @@ let planCutOn=false, cutMemo=null;
 function cutCls(it){ if(!planCutOn||!it) return 'cut'; if(!cutMemo) cutMemo=new Map(); let r=cutMemo.get(it); if(!r){ r=cutCls0(it); cutMemo.set(it,r); } return r; }
 function cutCls0(it){ const li=doc.curLv, L=doc.levels[li]; if(!L||L.gp) return 'cut'; const C=lvCut(li), e=L.elev||0, cl=(z0,z1)=>z1<=C.lo+0.5?'hide':z0>C.h?'above':z1<C.h?'below':'cut';
   try{ if(isWall(it)){ const z=wallZ(it,li); return cl(z.z0-e,z.z1-e); }
-    if(isHole(it)){ const s0=+it.sill||0, h=+it.height||0; if(!h) return 'cut'; return s0>C.h?'above':'cut'; } /* an opening under the cut plane stays an opening — as users expect on a plan */
+    if(isHole(it)){ const s0=+it.sill||0, h=+it.height||0; if(!h) return 'cut'; return s0>C.h?'above':s0+h<C.h?'below':'cut'; } /* strict: only an opening crossing the cut plane opens the wall */
     if(it.t==='prim'){ const z0=+it.z0||0, h=+it.h||0; return z0>C.h?'above':z0+h<=C.lo+0.5?'hide':'cut'; }
     if(it.t==='beam'){ const g=beamG(it,li); return cl(g.bot-e,g.top-e); } }catch(_){}
   return 'cut'; }
 /* draw something above the cut: dashed, no fills */
 function cutDash(fn){ ctx.save(); ctx.setLineDash([6,4]); ctx.globalAlpha*=.8; ctx.setLineDash=function(){}; ctx.fill=function(){}; try{ fn(); } finally{ delete ctx.setLineDash; delete ctx.fill; ctx.restore(); ctx.setLineDash([]); } }
+/* draw something under the cut plane: seen in projection — thin lines, no fills */
+function cutThin(fn){ ctx.save(); ctx.globalAlpha*=.6; const st=ctx.stroke; ctx.stroke=function(...a){ const w=ctx.lineWidth; if(w>1) ctx.lineWidth=1; st.apply(ctx,a); ctx.lineWidth=w; }; ctx.fill=function(){}; try{ fn(); } finally{ delete ctx.stroke; delete ctx.fill; ctx.restore(); } }
 function cutClose(){ const m=document.getElementById('cutM'); if(m) m.remove(); const b=document.getElementById('btnCut'); if(b) b.classList.remove('on'); }
 function cutOpen(){ let m=document.getElementById('cutM'); if(m){ cutClose(); return; } const li=doc.curLv, L=doc.levels[li]; if(!L) return;
   m=document.createElement('div'); m.id='cutM'; m.className='tmenu cutw'; m._d={li,orig:L.cut?JSON.parse(JSON.stringify(L.cut)):undefined}; document.body.appendChild(m); $('#btnCut').classList.add('on');
@@ -7839,7 +7841,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.29':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.30':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
