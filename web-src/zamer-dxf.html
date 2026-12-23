@@ -7783,7 +7783,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.30':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.31':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -8185,6 +8185,21 @@ function Mesh(){ return {tri:[],lines:[]}; } // tri: [x,y,z]*3 + цвет; lines
 function rgbOf(hex,def){ hex=hex||def; const m=/^#?([0-9a-f]{6})$/i.exec(hex); if(!m) return [0.8,0.8,0.8]; const v=parseInt(m[1],16); return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]; }
 function addTri(M,a,b,c,col,tag){ const t={v:[a,b,c],col,tag,iid:M.cur,li:M.curLi}; if(M.sub!=null) t.sub=M.sub; if(M.pcN) t.pc=M.pcN; M.tri.push(t); } /* pc: the closed piece the triangle belongs to (for the cut caps) */
 function addQuad(M,a,b,c,d,col,tag){ addTri(M,a,b,c,col,tag); addTri(M,a,c,d,col,tag); }
+/* one wall = one closed solid: its pieces (around openings, the gable over the roof line) touch face to face; those touching faces
+   are inside the wall — drop them (where opposite faces overlap), so no seams show in sections or in the see-through view */
+function wallSeal(M,t0,iid){ const T=[]; for(let k=t0;k<M.tri.length;k++){ const t=M.tri[k]; if(t.iid===iid&&(t.tag==='wall'||t.tag==='gable')) T.push(k); } if(T.length<2) return;
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], G=new Map(), info=new Map();
+  for(const k of T){ const v=M.tri[k].v, c=cr(sub(v[1],v[0]),sub(v[2],v[0])), l=Math.hypot(...c); if(l<1e-6) continue; const n=c.map(x=>x/l), d=dt(n,v[0]), key=n.map(x=>Math.round(x*500)).join(',')+'|'+Math.round(d);
+    info.set(k,{n,d,key}); if(!G.has(key)) G.set(key,[]); G.get(key).push(k); }
+  const pc=M.tri[T[0]].pc, kill=new Set(), add=[];
+  for(const [key,A] of G){ const [nk,dk]=key.split('|'), ok=nk.split(',').map(x=>-x).map(x=>x===0?0:x).join(',')+'|'+(-dk); const B=G.get(ok); if(!B) continue;
+    const n=info.get(A[0]).n, d=info.get(A[0]).d, h=Math.abs(n[2])<0.9?[0,0,1]:[1,0,0], u0=cr(h,n), ul=Math.hypot(...u0), u=u0.map(x=>x/ul), w=cr(n,u);
+    const to2=p=>({x:dt(p,u),y:dt(p,w)}), to3=q=>[n[0]*d+u[0]*q.x+w[0]*q.y,n[1]*d+u[1]*q.x+w[1]*q.y,n[2]*d+u[2]*q.x+w[2]*q.y];
+    const holes=B.map(k=>M.tri[k].v.map(to2)); let hit=false;
+    for(const k of A){ const t=M.tri[k], P=t.v.map(to2), s0=Math.sign(polyArea2(P)); const pieces=polyMinus(P,holes); if(pieces.length===1&&pieces[0].length===3&&Math.abs(polyArea2(pieces[0])-polyArea2(P))<1) continue;
+      hit=true; kill.add(k); for(const q of pieces){ if(Math.abs(polyArea2(q))<2) continue; const Q=Math.sign(polyArea2(q))===s0?q:q.slice().reverse(); for(let i=1;i<Q.length-1;i++) add.push({...t,v:[to3(Q[0]),to3(Q[i]),to3(Q[i+1])]}); } } }
+  for(const k of T) M.tri[k].pc=pc; if(!kill.size) return;
+  const keep=M.tri.slice(t0).filter((t,i)=>!kill.has(t0+i)); M.tri.length=t0; for(const t of keep) M.tri.push(t); for(const t of add){ t.pc=pc; M.tri.push(t); } }
 // призма из многоугольника P (план) между z0 и z1
 function extrude(M,P,z0,z1,col,tag,edges){ P=cleanPoly(P); if(P.length<3||z1-z0<0.5) return; P=ccw(P); M.pcN=(M.pcN||0)+1;
   for(const [a,b,c] of earcut2(P)){ addTri(M,[a.x,a.y,z1],[b.x,b.y,z1],[c.x,c.y,z1],col,tag); addTri(M,[a.x,a.y,z0],[c.x,c.y,z0],[b.x,b.y,z0],col,tag); }
@@ -11299,7 +11314,7 @@ function buildModel(){ const M=Mesh(), save=doc.curLv; geoMemoOn();
             else extrude(M,thinStrip(it,pc.sa,pc.sb,50),pc.za,pc.zb,[0.55,0.38,0.24],'door',false);
             M.cur=it.id; continue; }
           { const TP=wallTopProfile(it,li); let zb=pc.zb; if(TP&&zb>TP.z1) zb=TP.z1; if(zb>pc.za+0.5) extrude(M,wallFootprint(it,pc.sa,pc.sb),pc.za,zb,fc,'wall',false); } }
-        wallRoofMesh(M,it,li,fc); wallLines(M,it,li); }
+        wallRoofMesh(M,it,li,fc); try{ if(!window.__noSeal) wallSeal(M,t0,it.id); }catch(e){ console.warn('seal',e); } wallLines(M,it,li); }
       else if(it.t==='chim'){ const z0=chimBot(it,li), z1=chimTop(it,li), O=chimOut(it), col=rgbOf(it.fc,it.col?'#d9d6cf':'#8c4a3a'), n=O.length;
         if(chimHasIn(it)){ const I=chimOut(it,it.th); for(let k=0;k<n;k++) extrude(M,[O[k],O[(k+1)%n],I[(k+1)%n],I[k]],z0,z1,col,'chim'); }
         else extrude(M,O,z0,z1,col,'chim'); }
