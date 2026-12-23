@@ -6147,5 +6147,21 @@
 "уже есть у другого разреза": "another section already has it",
 "Отразить копию": "Mirror a copy",
 "Зеркало ▾": "Mirror ▾",
-"Шаг поворота с Орто": "Ortho turn step"
+"Шаг поворота с Орто": "Ortho turn step",
+"Штриховка разреза": "Cut pattern",
+"Передний план": "Foreground",
+"Фон": "Background",
+"мелко": "fine",
+"средне": "medium",
+"крупно": "coarse",
+"Другой цвет": "Other colour",
+"Сплошная заливка": "Solid fill",
+"Диагональ вверх": "Diagonal up",
+"Диагональ вниз": "Diagonal down",
+"Крест-накрест": "Crosshatch",
+"Диагональный крест": "Diagonal crosshatch",
+"Горизонтальный": "Horizontal",
+"Вертикальный": "Vertical",
+"Земля": "Earth",
+"Изоляция": "Insulation"
 }
