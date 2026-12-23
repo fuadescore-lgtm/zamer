@@ -6224,5 +6224,12 @@
 "к материалу": "to material",
 "Конструкции": "Structure",
 "Кабели и заземление (PE)": "Cables and grounding (PE)",
-"Мебель и объёмы": "Furniture and masses"
+"Мебель и объёмы": "Furniture and masses",
+"Секущий диапазон": "View range",
+"Отсчёт от уровня этажа. Свой для каждого этажа.": "Measured from the level. Own for every level.",
+"Основной диапазон": "Primary range",
+"Секущая плоскость": "Cut plane",
+"Подложка (пунктир)": "Underlay (dashed)",
+"Этаж подложки": "Underlay level",
+"Секущий диапазон: высота разреза плана и подложка — для этого этажа": "View range: plan cut height and underlay — for this level"
 }
