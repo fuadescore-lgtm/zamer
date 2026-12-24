@@ -1189,7 +1189,7 @@ function wallEnd(it,key){
     if(c1&&c2&&Math.hypot(c1.x-P.x,c1.y-P.y)<lim&&Math.hypot(c2.x-P.x,c2.y-P.y)<lim){LA=c1;RA=c2;cap=false;}
     else if(!c1&&!c2){cap=false;} // straight continuation
   } else if(endCount(it,key)===0){ // Т-стык: конец упирается в бок другой стены
-    const tj=tJoinFind(it,key); if(tj){LA=tj.cL;RA=tj.cR;cap=false;}
+    const tj=tJoinFind(it,key); if(tj){LA=tj.cL;RA=tj.cR;cap=false; return key==='a'?{L:LA,R:RA,cap,tj:true}:{L:RA,R:LA,cap,tj:true};}
   }
   return key==='a'?{L:LA,R:RA,cap}:{L:RA,R:LA,cap};
 }
@@ -1866,7 +1866,8 @@ function matTri(t,n,IM,LIM){ if(t.mk&&n[2]>0.5){ const S=matOf({k:t.mk,c:t.mc});
   if(t.tag==='roof'&&n[2]>0.15){ const it=IM.get(t.iid); if(!it||!it.rmat) return null; const S=matOf(it.rmat); if(!S) return null; const hz=Math.hypot(n[0],n[1]); if(hz<0.05) return {V:t.v.map(p=>[p[0],p[1]]),S,P:null,col:rgbOf(S.c)};
     const tx=-n[1]/hz, ty=n[0]/hz, sx=-n[0]*n[2]/hz, sy=-n[1]*n[2]/hz, sz=hz; return {V:t.v.map(p=>[p[0]*tx+p[1]*ty,p[0]*sx+p[1]*sy+p[2]*sz]),S,P:null,col:rgbOf(S.c)}; }
   if(t.tag!=='wall') return null; const it=IM.get(t.iid); if(!it||!it.mat) return null; const hz=Math.hypot(n[0],n[1]); if(hz<0.6) return null; const li=LIM.get(it.id); if(li==null) return null;
-  const [a,b,c]=t.v, mx=(a[0]+b[0]+c[0])/3, my=(a[1]+b[1]+c[1])/3, q={x:mx+n[0]/hz*80,y:my+n[1]/hz*80}; let ins=false; try{ ins=roomsCalc(li).some(r=>roomIn(r,q)); }catch(_){}
+  const [a,b,c]=t.v, mx=(a[0]+b[0]+c[0])/3, my=(a[1]+b[1]+c[1])/3; let ins=false; /* inside only if the whole triangle faces a room: a face partly covered by an annex (a garage) stays exterior */
+  try{ const R=roomsCalc(li), P=[[mx,my],...t.v.map(v=>[v[0]*.85+mx*.15,v[1]*.85+my*.15])]; ins=P.every(([x,y])=>{ const q={x:x+n[0]/hz*80,y:y+n[1]/hz*80}; return R.some(r=>roomIn(r,q)); }); }catch(_){}
   const S=matOf(ins?it.mat.i:it.mat.o), Pm=ins?null:matOf(it.mat.p); if(!S&&!Pm) return null; let z0=0; try{ z0=wallZ(it,li).z0; }catch(_){}
   const tx=-n[1]/hz, ty=n[0]/hz, V=[]; for(const p of t.v) V.push([(p[0]-it.a.x)*tx+(p[1]-it.a.y)*ty,p[2]-z0]);
   return {V,S,P:Pm,col:S?rgbOf(S.c):null}; }
@@ -3516,7 +3517,7 @@ function jointLines(P){ const r=[]; for(const it of doc.items){ if(it.t!=='line'
     if(near(it.a,P)) r.push([it,'a']); else if(near(it.b,P)) r.push([it,'b']); } return r; }
 let lineKind='wall', drawKind='line', chimPrev=null, chimDrag=null, lastChimTap=null, holeDrag=null, holeType='win', jointDrag=null, labelHits=[], inlineH=null, moveSel=new Set(), attachOn=true, copyOn=false, moveDelta=null;
 function wallPoly(it){ if(isArc(it)){ const G=arcG(it),o=offs(it); return {aL:arcAt(G,0,o.L),aR:arcAt(G,0,-o.R),bL:arcAt(G,1,o.L),bR:arcAt(G,1,-o.R),capA:true,capB:true,arc:G}; }
-  const A=wallEnd(it,'a'),B=wallEnd(it,'b'); return {aL:A.L,aR:A.R,bL:B.L,bR:B.R,capA:A.cap,capB:B.cap}; }
+  const A=wallEnd(it,'a'),B=wallEnd(it,'b'); return {aL:A.L,aR:A.R,bL:B.L,bR:B.R,capA:A.cap,capB:B.cap,tjA:!!A.tj,tjB:!!B.tj}; }
 
 // кэш геометрии стен на время одной отрисовки/экспорта: соседи, узлы и Т-примыкания считаются один раз
 // (без него план из 50 стен на планшете рисовался в 10+ раз медленнее)
@@ -8078,7 +8079,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.42':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.43':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -8524,11 +8525,12 @@ function wallPieces(it,li){ const {z0,z1}=wallZ(it,li), out=[];
     cur=s1; }
   out.push({sa:cur,sb:1e6,za:z0,zb:z1});
   return out.filter(q=>q.hole||q.sb-q.sa>0.5&&q.zb-q.za>0.5); }
-function wallFootprint(it,sa,sb){
+function wallFootprint(it,sa,sb,nudge){
   if(isArc(it)){ const G=arcG(it), o=offs(it), E=arcEnds(it), L=G.L, A=sa<=0, B=sb>=L, ta=Math.max(0,sa)/L, tb=Math.min(L,sb)/L;
     const tLa=A?E.a.tL:ta, tLb=B?E.b.tL:tb, tRa=A?E.a.tR:ta, tRb=B?E.b.tR:tb;
     return (A?[E.a.L]:[]).concat(arcPts(G,o.L,tLa,tLb),B?[E.b.L,E.b.R]:[],arcPts(G,-o.R,tRb,tRa),A?[E.a.R]:[]); }
   const w=wallPoly(it); let P=[w.aL,w.bL,w.bR,w.aR]; const u=unit(it.a,it.b), c0=u.x*it.a.x+u.y*it.a.y;
+  if(nudge){ /* 3D: a T-joined end goes 2 mm into the host wall, so its end face never coincides with the host's face (no flicker) */ const m=(q,d)=>({x:q.x+u.x*d,y:q.y+u.y*d}); if(w.tjA){ P[0]=m(P[0],-2); P[3]=m(P[3],-2); } if(w.tjB){ P[1]=m(P[1],2); P[2]=m(P[2],2); } }
   if(sa>-1e5) P=clipHalf(P,u.x,u.y,-(c0+sa)); if(sb<1e5) P=clipHalf(P,-u.x,-u.y,c0+sb); return P; }
 
 // ---- крыша: нижняя огибающая плоскостей скатов (как крыша по контуру в Revit) ----
@@ -11659,7 +11661,7 @@ function buildModel(){ const M=Mesh(), save=doc.curLv; geoMemoOn();
             else if(pc.h.dk==='dbl'){ const [w1]=doorLw(pc.h), sm=pc.sa+w1*(pc.sb-pc.sa)/(pc.h.width||(pc.sb-pc.sa)); extrude(M,thinStrip(it,pc.sa,sm-6,50),pc.za,pc.zb,[0.55,0.38,0.24],'door',false); extrude(M,thinStrip(it,sm+6,pc.sb,50),pc.za,pc.zb,[0.55,0.38,0.24],'door',false); }
             else extrude(M,thinStrip(it,pc.sa,pc.sb,50),pc.za,pc.zb,[0.55,0.38,0.24],'door',false);
             M.cur=it.id; continue; }
-          { const TP=wallTopProfile(it,li); let zb=pc.zb; if(TP&&zb>TP.z1) zb=TP.z1; if(zb>pc.za+0.5) extrude(M,wallFootprint(it,pc.sa,pc.sb),pc.za,zb,fc,'wall',false); } }
+          { const TP=wallTopProfile(it,li); let zb=pc.zb; if(TP&&zb>TP.z1) zb=TP.z1; if(zb>pc.za+0.5) extrude(M,wallFootprint(it,pc.sa,pc.sb,true),pc.za,zb,fc,'wall',false); } }
         wallRoofMesh(M,it,li,fc); try{ if(!window.__noSeal) wallSeal(M,t0,it.id); }catch(e){ console.warn('seal',e); } wallLines(M,it,li); }
       else if(it.t==='chim'){ const z0=chimBot(it,li), z1=chimTop(it,li), O=chimOut(it), col=rgbOf(it.fc,it.col?'#d9d6cf':'#8c4a3a'), n=O.length;
         if(chimHasIn(it)){ const I=chimOut(it,it.th); for(let k=0;k<n;k++) extrude(M,[O[k],O[(k+1)%n],I[(k+1)%n],I[k]],z0,z1,col,'chim'); }
