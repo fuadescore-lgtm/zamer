@@ -2,6 +2,9 @@
 <!--BS-FONTS-->
 <style>
 [hidden]{display:none!important}
+/* the right rail never moves: Delete, Cancel, Done and the section range keep their places when they are not needed (an empty slot) — a tap where ✕ was never lands on 🗑 */
+body:not(.railoff) :is(#btnDel,#btnCancel,#btnOk,#btnCut,[data-v3s="d"],[data-v3s="c"],[data-v3s="o"],[data-evs="d"],[data-evs="c"],[data-evs="o"])[hidden]{display:grid!important;visibility:hidden;pointer-events:none}
+#fab,#v3d .v3side,#elev .evside{pointer-events:none}#fab>*,#v3d .v3side>*,#elev .evside>*{pointer-events:auto}body:not(.railoff) :is(#btnDel,#btnCancel,#btnOk,#btnCut,[data-v3s="d"],[data-v3s="c"],[data-v3s="o"],[data-evs="d"],[data-evs="c"],[data-evs="o"])[hidden]{pointer-events:none} /* an empty slot and the gaps between buttons let the finger through to the drawing */
 /* Layout: full-bleed drafting sheet between a slim top bar and a thumb-reach tool rail; tape-measure yellow marks live readouts and export */
 :root{
   --paper:#f4f6f4; --surface:#ffffff; --ink:#1b2024; --muted:#646d6a; --rule:#d6dbd7;
@@ -8021,7 +8024,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.44':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.45':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9387,7 +9390,15 @@ function wallTs(w,cov,L){ const n=Math.max(2,Math.ceil(L/150)), T=[]; for(let k=
   for(const o of cov){ const polys=[o.g.O,...o.g.faces.map(f=>f.P)]; for(const P of polys) for(let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length];
       for(const [A,B] of [[w.aL,w.bL],[w.aR,w.bR]]){ const t=cut(A,B,a,b); if(t!=null){ T.push(t); T.push(Math.max(0,t-0.4/L)); T.push(Math.min(1,t+0.4/L)); } } } }
   T.sort((a,b)=>a-b); const out=[]; for(const t of T) if(!out.length||t-out[out.length-1]>1e-7) out.push(t); return out; }
-function wallTopProfile(it,li){ let cov=wallRoofs(it,li); if(!cov) return null; const {z1}=wallZ(it,li), w=wallPoly(it);
+/* a wall not tied to a roof («До уровня» / «Своя») under a roof of its own level or of the next one is never higher than that roof: a partition of the attic floor stops under the slope instead of poking through it; it is not pulled up to the roof (that is «С крышей») */
+function wallCapProfile(it,li){ if(!isWall(it)||isArc(it)||it.ra===false||it.ra===true||(it.rr&&it.rr.length)) return null; const Lv=doc.levels[li]; if(!Lv) return null; const R=[]; for(const [k,own] of [[li,true],[li+1,false]]){ const L2=doc.levels[k]; if(!L2) continue; for(const r of L2.items){ if(r.t!=='roof'||(own&&!r.onTop)) continue; try{ const sv=doc.curLv; doc.curLv=k; try{ R.push({r,g:roofGeom(roofExtended(r,k),k)}); } finally{ doc.curLv=sv; } }catch(_){} } } if(!R.length) return null; /* own level roofs and the roofs of the next level (a garage roof drawn on floor 1 lands there) — only where the roof is lower than the wall */
+  const {z0,z1}=wallZ(it,li), w=wallPoly(it), L=Math.hypot(it.b.x-it.a.x,it.b.y-it.a.y), inH=(o,q)=>!!(o.g.holes&&o.g.holes.some(H=>inPoly(H,q))), Lp=[], Rp=[]; let any=false;
+  for(const t of wallTs(w,R,L)){ const l={x:w.aL.x+(w.bL.x-w.aL.x)*t,y:w.aL.y+(w.bL.y-w.aL.y)*t,z:z1}, r={x:w.aR.x+(w.bR.x-w.aR.x)*t,y:w.aR.y+(w.bR.y-w.aR.y)*t,z:z1};
+    const c={x:(l.x+r.x)/2,y:(l.y+r.y)/2}, hw=(it.w||0)/2;
+    for(const o of R){ const P=o.r.pts; if(!P||!inPoly(P,c)||segDistPoly(P,c)<hw-5) continue; /* the wall stands under the roof (inside its wall line), not beside it: a lean-to of a veranda or a garage abutting the wall from outside does not lower it */ for(const q of [l,r]){ if(!inPoly(o.g.O,q)||inH(o,q)) continue; try{ const h=o.g.H(q); if(isFinite(h)&&h<q.z) q.z=h; }catch(_){} } } if(l.z<z1-1||r.z<z1-1) any=true; Lp.push(l); Rp.push(r); }
+  if(!any) return null; let zc=z1; for(const q of Lp.concat(Rp)) zc=Math.min(zc,q.z); zc=Math.max(z0+100,zc); for(const q of Lp.concat(Rp)) q.z=Math.max(q.z,zc);
+  return {Lp,Rp,z1:zc,zt:z1,cap:true}; }
+function wallTopProfile(it,li){ let cov=wallRoofs(it,li); if(!cov) return wallCapProfile(it,li); const {z1}=wallZ(it,li), w=wallPoly(it);
   if(cov[0].pick){ // выбранные крыши: стена «берёт» крышу только в пределах её контура (линия стен), свес не тянет; под несколькими — НИЖНЯЯ; вне — своя высота («Своя» или до уровня); невыбранные не влияют
     // какие крыши над точкой — по ОСИ стены (одно решение на всю толщину: уступ — чистая вертикаль, без клиньев)
     const L=Math.hypot(it.b.x-it.a.x,it.b.y-it.a.y), u={x:(it.b.x-it.a.x)/(L||1),y:(it.b.y-it.a.y)/(L||1)}, hw=Math.abs((w.aL.x-w.aR.x)*u.y-(w.aL.y-w.aR.y)*u.x)/2;
