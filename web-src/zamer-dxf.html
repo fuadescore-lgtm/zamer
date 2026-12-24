@@ -8056,7 +8056,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.53':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.54':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9268,7 +9268,7 @@ function roofUnion(M){ const by=new Map(), RB=new Map(); for(const L of doc.leve
     for(const rid of AT){ if(!pieces.length||!tBud()) break; pieces=atticCut(rid,pieces,tb); }
     if(pieces.length===1&&pieces[0]===t.v){ keep.push(t); continue; }
     for(const pc of pieces) for(let i=1;i<pc.length-1;i++){ const a=pc[0],b=pc[i],c=pc[i+1], ar=Math.hypot((b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]),(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])); if(ar<1) continue;
-      keep.push({v:[a,b,c],col:t.col,tag:t.tag,rid:t.rid}); } }
+      { const q={...t,v:[a,b,c]}; delete q.vn; keep.push(q); } /* a cut piece keeps what it belongs to (its roof item: material, texture, picking) */ } }
   M.tri=keep;
   const REM=[]; for(const t of keep){ if(!t.rid||t.tag!=='roof') continue; const pl=plane(t.v); if(!pl||pl.up<=0) continue; const P=t.v.map(p=>({x:p[0],y:p[1]})); if(Math.abs(polyArea2(P))<1) continue; REM.push({rid:t.rid,pl,P,bb:[Math.min(P[0].x,P[1].x,P[2].x),Math.min(P[0].y,P[1].y,P[2].y),Math.max(P[0].x,P[1].x,P[2].x),Math.max(P[0].y,P[1].y,P[2].y)]}); }
   // сетка по плану: в каждой клетке — куски кровли, что её касаются (поиск «что над точкой» без перебора всех крыш модели)
