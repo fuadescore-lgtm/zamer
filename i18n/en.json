@@ -6295,5 +6295,7 @@
 "Перекрытие: углы контура": "Slab: corners of the outline",
 "коснитесь направления": "tap the direction",
 "Окно ▾": "Window ▾",
-"Дверь ▾": "Door ▾"
+"Дверь ▾": "Door ▾",
+"Подряд": "In a row",
+"Не соответствует: здесь нет замкнутого контура стен — крышу можно нарисовать «Контур линиями»": "Does not fit: there is no closed outline of walls here — draw the roof with «Outline by lines»"
 }
