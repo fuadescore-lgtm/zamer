@@ -8114,7 +8114,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.51':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.52':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9283,6 +9283,14 @@ function roofUnion(M){ const by=new Map(), RB=new Map(); for(const L of doc.leve
   const LVO=new Map(); doc.levels.forEach((L,li)=>L.items.forEach(it=>{ if(it.t==='roof') LVO.set(it.id,li); })); const sameLv=(a,b)=>LVO.has(a)&&LVO.get(a)===LVO.get(b);
   const ATT=new Map(), atticOf=(rid,U,zmin,tb)=>{ let T=ATT.get(rid); if(T===undefined){ T=[]; const r=RB.get(rid); try{ if(r&&r.pts&&r.pts.length>=3) for(const tri of earcut2(r.pts.map(q=>({x:q.x,y:q.y})))){ const s=polyArea2(tri)>0?1:-1; const H3=tri.map((A,i)=>{ const B=tri[(i+1)%3]; return [-(B.y-A.y)*s,(B.x-A.x)*s,0,((B.y-A.y)*A.x-(B.x-A.x)*A.y)*s]; }); H3.bb=[Math.min(...tri.map(q=>q.x)),Math.min(...tri.map(q=>q.y)),Math.max(...tri.map(q=>q.x)),Math.max(...tri.map(q=>q.y))]; T.push(H3); } }catch(e){ T=[]; } ATT.set(rid,T); }
     const out=[]; for(const h of T) if(ov(U.bb,h.bb)&&(!tb||ov(tb,h.bb))) out.push([...U.H,...h,[U.pl.a,U.pl.b,-1,U.pl.c-EPS],[0,0,1,-(zmin-300)]]); return out; };
+  /* pieces of a roof inside another roof's walls and under its surface are in its attic: dropped (the piece through the surface is already split there) */
+  const atticCut=(rid,pieces,tb)=>{ atticOf(rid,{bb:[-1e18,-1e18,1e18,1e18],H:[],pl:{a:0,b:0,c:0}},0); const T=ATT.get(rid)||[], B=by.get(rid); if(!T.length||!B) return pieces; const out=[];
+    const zTop=q=>{ let z=null; for(const U of B.top) if(q.x>=U.bb[0]-1&&q.x<=U.bb[2]+1&&q.y>=U.bb[1]-1&&q.y<=U.bb[3]+1&&inPoly(U.P,q)){ const h=U.pl.a*q.x+U.pl.b*q.y+U.pl.c; if(z==null||h>z) z=h; } return z; };
+    for(const pc of pieces){ let rem=[pc]; const IN=[]; const pb=bbOf(pc);
+      for(const h of T){ if(!ov(pb,h.bb)) continue; const nx=[]; for(const r of rem){ let ins=r; for(const f of h){ ins=clip(ins,f,true); if(ins.length<3) break; } if(ins.length>=3) IN.push(ins); for(const x of subtract(r,h)) nx.push(x); } rem=nx; if(!rem.length) break; }
+      for(const r of rem) out.push(r);
+      for(const r of IN){ const c=r.reduce((m,p)=>[m[0]+p[0]/r.length,m[1]+p[1]/r.length,m[2]+p[2]/r.length],[0,0,0]), z=zTop({x:c[0],y:c[1]}); if(z!=null&&c[2]<z-EPS-1&&c[2]>B.zmin-300) continue; out.push(r); } }
+    return out; };
   const regionOf=(U,zmin,rid)=>[...U.H, [U.pl.a,U.pl.b,-1,U.pl.c-EPS], [-U.pl.a,-U.pl.b,1,-(U.pl.c-thOf(rid)-40)], [0,0,1,-(zmin-300)]];
   // отсечение выпуклого многоугольника (в 3D, точки на плоскости) полупространством f>=0 / f<0
   const fv=(f,p)=>f[0]*p[0]+f[1]*p[1]+f[2]*p[2]+f[3];
@@ -9303,10 +9311,11 @@ function roofUnion(M){ const by=new Map(), RB=new Map(); for(const L of doc.leve
   const coplanar=(T,U)=>{ if(!T||Math.abs(T.pl.a-U.pl.a)>5e-3||Math.abs(T.pl.b-U.pl.b)>5e-3) return false; const cx=(U.bb[0]+U.bb[2])/2, cy=(U.bb[1]+U.bb[3])/2; return Math.abs((T.pl.a-U.pl.a)*cx+(T.pl.b-U.pl.b)*cy+T.pl.c-U.pl.c)<30; }; // почти в одной плоскости (подогнано вручную) — тоже одна кровля, без полосок // скаты в одной плоскости: перекрытие свесов — одна кровля (без мерцания)
   const ridgePair=(T,U,rid)=>{ if(!T) return false; const ga=Math.hypot(T.pl.a,T.pl.b), gb=Math.hypot(U.pl.a,U.pl.b); if(ga<0.02||gb<0.02) return false; if(T.pl.a*U.pl.a+T.pl.b*U.pl.b>-0.2*ga*gb) return false;
     const c=cOf.get(rid); if(!c) return false; return T.pl.a*c.x+T.pl.b*c.y+T.pl.c<U.pl.a*c.x+U.pl.b*c.y+U.pl.c; };
-  for(const t of M.tri){ if(!t.rid){ keep.push(t); continue; } let pieces=[t.v]; const tb=bbOf(t.v), T0=hostOf(t);
+  for(const t of M.tri){ if(!t.rid){ keep.push(t); continue; } let pieces=[t.v]; const tb=bbOf(t.v), T0=hostOf(t), AT=new Set();
     for(const [rid,B] of by){ if(rid===t.rid||!ov(tb,B.bb)||!J(rid,t.rid)||DS.has(rid)||wingCut(rid,t.rid)) continue;
-      for(const U of B.top){ if(!ov(tb,U.bb)) continue; const cp=coplanar(T0,U); if(cp&&t.rid<rid) continue; /* почти одна плоскость: остаётся крыша с меньшим id, другая срезается */ const C=cp&&t.rid>rid?[...U.H.map(h=>[h[0],h[1],h[2],h[3]-3*Math.hypot(h[0],h[1])]),[0,0,1,-(B.zmin-300)]]:ridgePair(T0,U,t.rid)?[...U.H.map(h=>[h[0],h[1],h[2],h[3]+4*Math.hypot(h[0],h[1])]),[T0.pl.a-U.pl.a,T0.pl.b-U.pl.b,0,T0.pl.c-U.pl.c-EPS],[0,0,1,-(B.zmin-300)]]:regionOf(U,B.zmin,rid), np=[]; for(const pc of pieces){ const q=subtract(pc,C); for(const x of q) np.push(x); } pieces=np; if(!pieces.length) break; if(!cp&&!ridgePair(T0,U,t.rid)&&sameLv(rid,t.rid)&&tBud()) for(const C2 of atticOf(rid,U,B.zmin,tb)){ if(pieces.length>64) break; /* a guard: never split one triangle without end */ const n2=[]; for(const pc of pieces) for(const x of subtract(pc,C2)) n2.push(x); pieces=n2; if(!pieces.length) break; } if(!pieces.length) break; }
+      for(const U of B.top){ if(!ov(tb,U.bb)) continue; const cp=coplanar(T0,U); if(cp&&t.rid<rid) continue; /* почти одна плоскость: остаётся крыша с меньшим id, другая срезается */ const C=cp&&t.rid>rid?[...U.H.map(h=>[h[0],h[1],h[2],h[3]-3*Math.hypot(h[0],h[1])]),[0,0,1,-(B.zmin-300)]]:ridgePair(T0,U,t.rid)?[...U.H.map(h=>[h[0],h[1],h[2],h[3]+4*Math.hypot(h[0],h[1])]),[T0.pl.a-U.pl.a,T0.pl.b-U.pl.b,0,T0.pl.c-U.pl.c-EPS],[0,0,1,-(B.zmin-300)]]:regionOf(U,B.zmin,rid), np=[]; for(const pc of pieces){ const q=subtract(pc,C); for(const x of q) np.push(x); } pieces=np; if(!pieces.length) break; if(!cp&&!ridgePair(T0,U,t.rid)&&sameLv(rid,t.rid)) AT.add(rid); if(!pieces.length) break; }
       if(!pieces.length) break; }
+    for(const rid of AT){ if(!pieces.length||!tBud()) break; pieces=atticCut(rid,pieces,tb); }
     if(pieces.length===1&&pieces[0]===t.v){ keep.push(t); continue; }
     for(const pc of pieces) for(let i=1;i<pc.length-1;i++){ const a=pc[0],b=pc[i],c=pc[i+1], ar=Math.hypot((b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]),(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])); if(ar<1) continue;
       keep.push({v:[a,b,c],col:t.col,tag:t.tag,rid:t.rid}); } }
