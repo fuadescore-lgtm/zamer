@@ -1983,7 +1983,7 @@ function fndStripAuto(mode){ const D=fndDef(), have=new Set(doc.items.filter(f=>
   pushUndo(); for(const [a,b,w] of N) doc.items.push({id:uid(),t:'fnd',k:'strip',a:{x:r3(a.x),y:r3(a.y)},b:{x:r3(b.x),y:r3(b.y)},w}); persist(); panelKey=''; syncPanel(); redraw(); viewRefresh(); toast('Ленточный фундамент: '+N.length+' уч. '+(mode==='walls'?'под стенами':mode==='ring'?'по контуру колонн':'сеткой'),true); }
 /* 3D: a slab edge that lies on the outer face of a wall (this level or the one below) is pulled back to the wall's inner face: the wall and its layers run on unbroken, and the slab never shows on a facade */
 function slabTrim(P,li){ P=ccw(cleanPoly(P)); const n=P.length; if(n<3) return P; const F=[];
-  for(const k of [li-1,li]){ const L=doc.levels[k]; if(!L) continue; for(const w of L.items) if(isWall(w)&&!isArc(w)){ const q=wallPoly(w), t=Math.hypot(q.aL.x-q.aR.x,q.aL.y-q.aR.y); F.push([q.aL,q.bL,t,q],[q.aR,q.bR,t,q]); } }
+  for(const k of [li-1,li]){ const L=doc.levels[k]; if(!L) continue; for(const w of L.items) if(isWall(w)&&!isArc(w)){ const q=wallPoly(w), t=w.w||Math.hypot(q.aL.x-q.aR.x,q.aL.y-q.aR.y); /* the wall's thickness — not the mitred corner (that is the diagonal, 1.41× thicker) */ F.push([q.aL,q.bL,t,q],[q.aR,q.bR,t,q]); } }
   if(!F.length) return P;
   const inQ=(q,p)=>{ const Q=[q.aL,q.bL,q.bR,q.aR]; let c=false; for(let i=0,j=3;i<4;j=i++){ const a=Q[i],b=Q[j]; if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) c=!c; } return c; };
   /* trim only where the wall stands on the slab (a floor slab under the walls), not where a slab merely touches the wall from outside (an apron, a terrace) */
@@ -8065,7 +8065,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.55':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.56':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -11741,8 +11741,14 @@ function buildModel(){ const M=Mesh(), save=doc.curLv; geoMemoOn();
     for(const k of [...UC.keys()]) if(!used.has(k)) UC.delete(k);
     M.tri=M.tri.filter(t=>!t.rid).concat(uT); M.lines=M.lines.filter(l=>!l.rid).concat(uL); }catch(e){ console.warn('roofUnion',e); }
   M.tri=M.tri.map(t=>t.rid&&t.rid.includes('#')?{...t,rid:t.rid.split('#')[0]}:t); M.lines=M.lines.map(l=>l.rid&&l.rid.includes('#')?Object.assign(l.slice(),l,{rid:l.rid.split('#')[0]}):l); /* копии: кэш уровней не портится */ // части крыши с уступом — снова одна крыша
+  try{ slabWallCull(M); }catch(e){ console.warn(e); }
   try{ gsmPass(M); }catch(e){ console.warn(e); }
   return M; }
+/* a slab's edge that lies on a wall face (a stair opening along a wall) is inside the wall: not drawn — else it shows as a strange band on the wall */
+function slabWallCull(M){ const V=M.tri.filter(t=>t.tag==='slab'&&(()=>{ const [a,b,c]=t.v, ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=c[0]-a[0],wy=c[1]-a[1],wz=c[2]-a[2], nx=uy*wz-uz*wy, ny=uz*wx-ux*wz, nz=ux*wy-uy*wx, l=Math.hypot(nx,ny,nz); return l>1e-6&&Math.abs(nz)/l<0.05; })()); if(!V.length) return;
+  const W=[]; doc.levels.forEach((L,li)=>{ if(L.gp) return; for(const it of L.items){ if(!isWall(it)||isArc(it)) continue; try{ const F=onLvG(li,()=>cleanPoly(wallFootprint(it,-1e6,1e6))), Z=wallZ(it,li); if(F&&F.length>=3) W.push({F,z0:Z.z0,z1:Z.z1,bb:[Math.min(...F.map(q=>q.x))-3,Math.min(...F.map(q=>q.y))-3,Math.max(...F.map(q=>q.x))+3,Math.max(...F.map(q=>q.y))+3]}); }catch(e){} } });
+  const onW=p=>W.some(w=>p[2]>=w.z0-1&&p[2]<=w.z1+1&&p[0]>=w.bb[0]&&p[0]<=w.bb[2]&&p[1]>=w.bb[1]&&p[1]<=w.bb[3]&&(inPoly(w.F,{x:p[0],y:p[1]})||segDistPoly(w.F,{x:p[0],y:p[1]})<2));
+  const kill=new Set(); for(const t of V){ const c=[0,1,2].map(k=>(t.v[0][k]+t.v[1][k]+t.v[2][k])/3); if(onW(c)&&t.v.every(onW)) kill.add(t); } if(kill.size) M.tri=M.tri.filter(t=>!kill.has(t)); }
 // контурные линии стены: только наружный контур и рамки проёмов (без швов между кусками)
 function wallLines(M,it,li){ const {z0,z1}=wallZ(it,li), pcs=wallPieces(it,li), F=cleanPoly(wallFootprint(it,-1e6,1e6)), n=F.length, arc=isArc(it), G=arc?arcG(it):null, L=arc?G.L:lineLen(it), u=arc?null:unit(it.a,it.b), nv=arc?null:lft(u);
   if(n<3) return; const sOf=q=>arc?arcProj(G,q).t*L:(q.x-it.a.x)*u.x+(q.y-it.a.y)*u.y, holes=pcs.filter(q=>q.hole);
