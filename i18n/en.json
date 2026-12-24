@@ -6297,5 +6297,7 @@
 "Окно ▾": "Window ▾",
 "Дверь ▾": "Door ▾",
 "Подряд": "In a row",
-"Не соответствует: здесь нет замкнутого контура стен — крышу можно нарисовать «Контур линиями»": "Does not fit: there is no closed outline of walls here — draw the roof with «Outline by lines»"
+"Не соответствует: здесь нет замкнутого контура стен — крышу можно нарисовать «Контур линиями»": "Does not fit: there is no closed outline of walls here — draw the roof with «Outline by lines»",
+"Заподлицо": "Flush",
+"Заподлицо: толщина в сторону стены, которую продолжает эта стена": "Flush: the thickness goes to the side of the wall this one continues"
 }
