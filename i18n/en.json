@@ -6236,5 +6236,6 @@
 "Легковой автомобиль": "Car",
 "Внедорожник": "Off-road SUV",
 "Цвет контура на плане": "Plan outline colour",
-"Прозрачность, %": "Transparency, %"
+"Прозрачность, %": "Transparency, %",
+"3D-модели машин: легковой — «Car Concept», Khronos glTF Sample Assets, CC BY 4.0 (по модели Unity Fan, CC0), упрощена; внедорожник — Quaternius «Realistic Car Pack», CC0": "3D car models: car — “Car Concept”, Khronos glTF Sample Assets, CC BY 4.0 (from a CC0 model by Unity Fan), simplified; SUV — Quaternius “Realistic Car Pack”, CC0"
 }
