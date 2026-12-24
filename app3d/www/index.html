@@ -2256,14 +2256,19 @@ function sbCaps(M,B){ const out={p:[],n:[],c:[],l:[],ln:[],lc:[],g:[]}, CO=new M
     /* 1. the cut segments of every closed piece */
     for(const t of M.tri){ if(!CAP_SOLID.has(t.tag)) continue; const d=t.v.map(p=>{ const x=p[k]-v; return Math.abs(x)<1e-6?1e-6:x; }); if((d[0]>0)===(d[1]>0)&&(d[1]>0)===(d[2]>0)) continue;
       const P=[]; for(let i=0;i<3;i++){ const j=(i+1)%3; if((d[i]>0)!==(d[j]>0)){ const a=t.v[i], b=t.v[j], s2=d[i]/(d[i]-d[j]); P.push([q(a[o]+(b[o]-a[o])*s2),q(a[w]+(b[w]-a[w])*s2)]); } }
-      if(P.length!==2||(Math.abs(P[0][0]-P[1][0])<0.2&&Math.abs(P[0][1]-P[1][1])<0.2)) continue; const id=(t.iid||t.rid||t.tag)+'|'+(t.li||0)+'|'+(t.pc||0); if(!by.has(id)){ by.set(id,[]); CO.set(id,Array.isArray(t.col)?t.col:[.6,.6,.6]); TG.set(id,t.tag); } by.get(id).push(P); }
+      if(P.length!==2||(Math.abs(P[0][0]-P[1][0])<0.2&&Math.abs(P[0][1]-P[1][1])<0.2)) continue; const id=t.tag==='roof'&&t.rid?t.rid+'|0|r':(t.iid||t.rid||t.tag)+'|'+(t.li||0)+'|'+(t.pc||0); /* a roof is one solid: its slopes, verges and cheeks are built by different parts */ if(!by.has(id)){ by.set(id,[]); CO.set(id,Array.isArray(t.col)?t.col:[.6,.6,.6]); TG.set(id,t.tag); } by.get(id).push(P); }
     /* a face shared by two pieces of one object is inside it */
     for(const segs0 of by.values()){ const cnt=new Map(), K2=s2=>{ const a=s2[0][0]+','+s2[0][1], b2=s2[1][0]+','+s2[1][1]; return a<b2?a+'|'+b2:b2+'|'+a; }; for(const s2 of segs0) cnt.set(K2(s2),(cnt.get(K2(s2))||0)+1); if([...cnt.values()].some(n=>n>1)){ const keep=segs0.filter(s2=>cnt.get(K2(s2))%2===1); segs0.length=0; segs0.push(...keep); } }
     /* 2. closed outlines, clipped to the face */
-    const PL=new Map(); for(const [bk,segs] of by.entries()){ const K=p=>p[0]+','+p[1], adj=new Map(); segs.forEach((s2,i)=>{ for(const e of [0,1]){ const kk=K(s2[e]); if(!adj.has(kk)) adj.set(kk,[]); adj.get(kk).push(i); } }); const used=new Uint8Array(segs.length), R=[];
-      for(let i=0;i<segs.length;i++){ if(used[i]) continue; used[i]=1; const L=[segs[i][0],segs[i][1]]; let g=0; while(g++<segs.length){ const e=L[L.length-1], nx=(adj.get(K(e))||[]).find(j=>!used[j]); if(nx==null) break; used[nx]=1; const s2=segs[nx]; L.push(K(s2[0])===K(e)?s2[1]:s2[0]); }
-        if(L.length>=3&&K(L[0])!==K(L[L.length-1])){ /* an outline broken by an opening (a dormer or a skylight through a roof): the two ends face each other across the thickness — join them; a lone surface (glass, a panel) has its ends far apart */ let len=0; for(let a=1;a<L.length;a++) len+=Math.hypot(L[a][0]-L[a-1][0],L[a][1]-L[a-1][1]); const gap=Math.hypot(L[0][0]-L[L.length-1][0],L[0][1]-L[L.length-1][1]); if(gap<600&&gap<len*.25) L.push(L[0]); }
-        if(L.length<4||K(L[0])!==K(L[L.length-1])) continue; L.pop(); const pc=sbClip(L.map(p=>({x:p[0],y:p[1]})),B,o,w); if(pc.length>=3&&Math.abs(polyArea2(pc))>50) R.push(pc); }
+    const PL=new Map(); for(const [bk,segs] of by.entries()){ const K=p=>p[0]+','+p[1], adj=new Map(); { /* ends that differ by the rounding step are one point */ const dg=new Map(); for(const s2 of segs) for(const e of [0,1]){ const kk=K(s2[e]); const o=dg.get(kk); if(o) o.n++; else dg.set(kk,{n:1,p:s2[e]}); } const od=[...dg.values()].filter(o=>o.n%2), mp=new Map(); for(let a=0;a<od.length;a++){ if(mp.has(K(od[a].p))) continue; for(let b=a+1;b<od.length;b++){ if(mp.has(K(od[b].p))) continue; if(Math.abs(od[a].p[0]-od[b].p[0])<=0.31&&Math.abs(od[a].p[1]-od[b].p[1])<=0.31){ mp.set(K(od[b].p),od[a].p); mp.set(K(od[a].p),od[a].p); break; } } } if(mp.size) for(const s2 of segs) for(const e of [0,1]){ const m=mp.get(K(s2[e])); if(m) s2[e]=m; } } segs.forEach((s2,i)=>{ for(const e of [0,1]){ const kk=K(s2[e]); if(!adj.has(kk)) adj.set(kk,[]); adj.get(kk).push(i); } }); const used=new Uint8Array(segs.length), R=[]; const OP=[], fin=L=>{ if(L.length<4||K(L[0])!==K(L[L.length-1])) return; L.pop(); const pc=sbClip(L.map(p=>({x:p[0],y:p[1]})),B,o,w); if(pc.length>=3&&Math.abs(polyArea2(pc))>50) R.push(pc); };
+      for(let i=0;i<segs.length;i++){ if(used[i]) continue; used[i]=1; const L=[segs[i][0],segs[i][1]]; let g=0; while(g++<segs.length){ const e=L[L.length-1], nx=(adj.get(K(e))||[]).find(j=>!used[j]); if(nx==null) break; used[nx]=1; const s2=segs[nx]; L.push(K(s2[0])===K(e)?s2[1]:s2[0]); } g=0; while(g++<segs.length){ const e=L[0], nx=(adj.get(K(e))||[]).find(j=>!used[j]); if(nx==null) break; used[nx]=1; const s2=segs[nx]; L.unshift(K(s2[0])===K(e)?s2[1]:s2[0]); } /* an open outline: walk back from its start too */
+        if(L.length>=2&&K(L[0])!==K(L[L.length-1])){ OP.push(L); continue; }
+        fin(L); }
+      /* outlines broken by an opening (a dormer or a skylight through a roof) or by a joined roof (it ends on the other roof's surface):
+         the ends face each other across the thickness — join the nearest ends; a lone surface (glass, a panel) has its ends far apart */
+      const lenOf=L=>{ let s3=0; for(let a=1;a<L.length;a++) s3+=Math.hypot(L[a][0]-L[a-1][0],L[a][1]-L[a-1][1]); return s3; }, dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+      while(OP.length){ let C=OP.pop(), g2=0; while(g2++<64){ const e=C[C.length-1]; let best=null, bd=600; for(let j=0;j<OP.length;j++){ const D=OP[j]; const d1=dd(e,D[0]), d2=dd(e,D[D.length-1]); if(d1<bd){ bd=d1; best=[j,false]; } if(d2<bd){ bd=d2; best=[j,true]; } }
+          const ds=dd(e,C[0]); if(ds<600&&ds<=bd&&(ds<lenOf(C)*.25||TG.get(bk)==='roof')){ C.push(C[0]); fin(C); break; } if(!best) break; const D=OP.splice(best[0],1)[0]; C=C.concat(best[1]?D.slice().reverse():D); } }
       if(R.length) PL.set(bk,R); }
     /* 3. cutters: a chimney cuts whatever passes through it (its own cut is the ring around the flue); a floor slab cuts the walls it crosses */
     const CH=[], CHS=new Set(); for(const bk of by.keys()){ const Wc=lyChimOf(bk); if(!Wc) continue; const ok=Wc.it.id+'|'+Wc.li; if(CHS.has(ok)) continue; CHS.add(ok); const S=chimSection(Wc.it,Wc.li,k,v,o,w); if(S) CH.push({bk,...S}); }
@@ -6719,6 +6724,7 @@ function skEnsureVisible(){ const E=planEd; if(!E||E._vis||SKV) return; E._vis=t
   const r=cv.getBoundingClientRect(), pr=panel.hidden?null:panel.getBoundingClientRect(), top=70, bot=(pr&&pr.top>r.top?pr.top-r.top:r.height)-24; if(bot-top<120) return;
   let y0=1e18,y1=-1e18; for(const q of P){ y0=Math.min(y0,q.y); y1=Math.max(y1,q.y); } const sb=toS({x:0,y:y0}).y, st=toS({x:0,y:y1}).y; if(sb<=bot) return; /* the edited outline is partly under the panel: the drawing slides up just enough (no zoom), never past the top */
   const dy=Math.min(sb-bot,Math.max(0,st-top)); if(dy<4) return; view.cy-=dy/view.scale; redraw(); }catch(_){} },0); }
+function barSelKey(){ return doc.curLv+':'+(selId||'')+':'+[...moveSel].sort().join(','); }
 function syncPanel0(){ try{ syncTop(); }catch(_){} if(barEdit&&barEdit.sel!=null&&barEdit.sel!==barSelKey()) barEdit=null; /* the edit belongs to the object it began on: another selection (or none) ends it — a later ✕ must not take back a value set long ago (a roof's «Низ» went back to 0) */ try{ skEnsureVisible(); }catch(_){} if(isLnSk(planEd)){ if(doc.curLv!==planEd.cfg.li) planEd=null; else if(!planEd.drag) lnCommit(); } try{ toolsDockSync(); }catch(_){}
   if(detailSel&&detailSel!=='*'&&detailSel!==selId) detailSel=null; if(detailSel==='*'&&moveSel.size<2) detailSel=null;
   if(holeMv&&(selId!==holeMv||tool!=='select')) holeMv=null;
@@ -8107,7 +8113,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.49':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.50':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -9271,6 +9277,10 @@ function roofUnion(M){ const by=new Map(), RB=new Map(); for(const L of doc.leve
   // примыкающая (крыло, пристройка) крыша основную не режет: срезается только сама пристройка — без вырезов в карнизе основной
   const WG=new Map(), wingCut=(a,b)=>{ const k=a+'|'+b; if(WG.has(k)) return WG.get(k); let v=false; try{ const A=RB.get(a), B=RB.get(b); if(A&&B&&A.pts&&B.pts&&A.t==='roof'&&B.t==='roof'){ const li=doc.levels.findIndex(L=>L.items.includes(A)); if(li>=0&&doc.levels[li].items.includes(B)) v=onLvG(li,()=>roofIsWingOf(A,B,li)); } }catch(e){} WG.set(k,v); return v; };
   // снизу — по нижней плоскости кровли B (толщина + запас): под свесом соседней крыши пристройка доходит до стены, сквозь карниз ничего не торчит
+  /* the attic: under a joined roof and inside its walls (r.pts) a neighbour roof does not go on — it ends at this roof's surface */
+  const LVO=new Map(); doc.levels.forEach((L,li)=>L.items.forEach(it=>{ if(it.t==='roof') LVO.set(it.id,li); })); const sameLv=(a,b)=>LVO.has(a)&&LVO.get(a)===LVO.get(b);
+  const ATT=new Map(), atticOf=(rid,U,zmin)=>{ let T=ATT.get(rid); if(T===undefined){ T=[]; const r=RB.get(rid); try{ if(r&&r.pts&&r.pts.length>=3) for(const tri of earcut2(r.pts.map(q=>({x:q.x,y:q.y})))){ const s=polyArea2(tri)>0?1:-1; T.push(tri.map((A,i)=>{ const B=tri[(i+1)%3]; return [-(B.y-A.y)*s,(B.x-A.x)*s,0,((B.y-A.y)*A.x-(B.x-A.x)*A.y)*s]; })); } }catch(e){ T=[]; } ATT.set(rid,T); }
+    return T.map(h=>[...U.H,...h,[U.pl.a,U.pl.b,-1,U.pl.c-EPS],[0,0,1,-(zmin-300)]]); };
   const regionOf=(U,zmin,rid)=>[...U.H, [U.pl.a,U.pl.b,-1,U.pl.c-EPS], [-U.pl.a,-U.pl.b,1,-(U.pl.c-thOf(rid)-40)], [0,0,1,-(zmin-300)]];
   // отсечение выпуклого многоугольника (в 3D, точки на плоскости) полупространством f>=0 / f<0
   const fv=(f,p)=>f[0]*p[0]+f[1]*p[1]+f[2]*p[2]+f[3];
@@ -9293,7 +9303,7 @@ function roofUnion(M){ const by=new Map(), RB=new Map(); for(const L of doc.leve
     const c=cOf.get(rid); if(!c) return false; return T.pl.a*c.x+T.pl.b*c.y+T.pl.c<U.pl.a*c.x+U.pl.b*c.y+U.pl.c; };
   for(const t of M.tri){ if(!t.rid){ keep.push(t); continue; } let pieces=[t.v]; const tb=bbOf(t.v), T0=hostOf(t);
     for(const [rid,B] of by){ if(rid===t.rid||!ov(tb,B.bb)||!J(rid,t.rid)||DS.has(rid)||wingCut(rid,t.rid)) continue;
-      for(const U of B.top){ if(!ov(tb,U.bb)) continue; const cp=coplanar(T0,U); if(cp&&t.rid<rid) continue; /* почти одна плоскость: остаётся крыша с меньшим id, другая срезается */ const C=cp&&t.rid>rid?[...U.H.map(h=>[h[0],h[1],h[2],h[3]-3*Math.hypot(h[0],h[1])]),[0,0,1,-(B.zmin-300)]]:ridgePair(T0,U,t.rid)?[...U.H.map(h=>[h[0],h[1],h[2],h[3]+4*Math.hypot(h[0],h[1])]),[T0.pl.a-U.pl.a,T0.pl.b-U.pl.b,0,T0.pl.c-U.pl.c-EPS],[0,0,1,-(B.zmin-300)]]:regionOf(U,B.zmin,rid), np=[]; for(const pc of pieces){ const q=subtract(pc,C); for(const x of q) np.push(x); } pieces=np; if(!pieces.length) break; }
+      for(const U of B.top){ if(!ov(tb,U.bb)) continue; const cp=coplanar(T0,U); if(cp&&t.rid<rid) continue; /* почти одна плоскость: остаётся крыша с меньшим id, другая срезается */ const C=cp&&t.rid>rid?[...U.H.map(h=>[h[0],h[1],h[2],h[3]-3*Math.hypot(h[0],h[1])]),[0,0,1,-(B.zmin-300)]]:ridgePair(T0,U,t.rid)?[...U.H.map(h=>[h[0],h[1],h[2],h[3]+4*Math.hypot(h[0],h[1])]),[T0.pl.a-U.pl.a,T0.pl.b-U.pl.b,0,T0.pl.c-U.pl.c-EPS],[0,0,1,-(B.zmin-300)]]:regionOf(U,B.zmin,rid), np=[]; for(const pc of pieces){ const q=subtract(pc,C); for(const x of q) np.push(x); } pieces=np; if(!pieces.length) break; if(!cp&&!ridgePair(T0,U,t.rid)&&sameLv(rid,t.rid)) for(const C2 of atticOf(rid,U,B.zmin)){ const n2=[]; for(const pc of pieces) for(const x of subtract(pc,C2)) n2.push(x); pieces=n2; if(!pieces.length) break; } if(!pieces.length) break; }
       if(!pieces.length) break; }
     if(pieces.length===1&&pieces[0]===t.v){ keep.push(t); continue; }
     for(const pc of pieces) for(let i=1;i<pc.length-1;i++){ const a=pc[0],b=pc[i],c=pc[i+1], ar=Math.hypot((b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]),(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])); if(ar<1) continue;
@@ -9309,9 +9319,10 @@ function roofUnion(M){ const by=new Map(), RB=new Map(); for(const L of doc.leve
   // линии: убрать куски внутри чужой крыши
   const L2=[]; for(const ln of M.lines){ if(!ln.rid){ L2.push(ln); continue; } let segs=[[0,1]]; const [A,B]=ln, P=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t], lb=bbOf([A,B]);
     const T1=hostOf({rid:ln.rid,v:[A,B,B]});
-    for(const [rid,R] of by){ if(rid===ln.rid||!ov(lb,R.bb)||!J(rid,ln.rid)||DS.has(rid)||wingCut(rid,ln.rid)) continue; for(const U of R.top){ if(!ov(lb,U.bb)) continue; let t0=0,t1=1; const C=ridgePair(T1,U,ln.rid)?[...U.H.map(h=>[h[0],h[1],h[2],h[3]+4*Math.hypot(h[0],h[1])]),[T1.pl.a-U.pl.a,T1.pl.b-U.pl.b,0,T1.pl.c-U.pl.c-EPS],[0,0,1,-(R.zmin-300)]]:regionOf(U,R.zmin,rid);
+    for(const [rid,R] of by){ if(rid===ln.rid||!ov(lb,R.bb)||!J(rid,ln.rid)||DS.has(rid)||wingCut(rid,ln.rid)) continue; for(const U of R.top){ if(!ov(lb,U.bb)) continue; const rp=ridgePair(T1,U,ln.rid), C0=rp?[...U.H.map(h=>[h[0],h[1],h[2],h[3]+4*Math.hypot(h[0],h[1])]),[T1.pl.a-U.pl.a,T1.pl.b-U.pl.b,0,T1.pl.c-U.pl.c-EPS],[0,0,1,-(R.zmin-300)]]:regionOf(U,R.zmin,rid);
+        for(const C of [C0,...(!rp&&sameLv(rid,ln.rid)?atticOf(rid,U,R.zmin):[])]){ let t0=0,t1=1;
         for(const f of C){ const fa=fv(f,A), fb=fv(f,B); if(Math.abs(fb-fa)<1e-12){ if(fa<0){ t0=1; t1=0; } continue; } const tt=-fa/(fb-fa); if(fb>fa) t0=Math.max(t0,tt); else t1=Math.min(t1,tt); }
-        if(t1-t0<1e-6) continue; const ns=[]; for(const [s0,s1] of segs){ if(t1<=s0||t0>=s1){ ns.push([s0,s1]); continue; } if(t0>s0) ns.push([s0,t0]); if(t1<s1) ns.push([t1,s1]); } segs=ns; } }
+        if(t1-t0<1e-6) continue; const ns=[]; for(const [s0,s1] of segs){ if(t1<=s0||t0>=s1){ ns.push([s0,s1]); continue; } if(t0>s0) ns.push([s0,t0]); if(t1<s1) ns.push([t1,s1]); } segs=ns; } } }
     for(const [s0,s1] of segs) if(s1-s0>1e-4){ const x=[P(s0),P(s1)]; x.rid=ln.rid; L2.push(x); } }
   // ендовы: линия равной высоты двух верхних треугольников разных крыш
   for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){ const A=by.get(ids[i]), B=by.get(ids[j]); if(!ov(A.bb,B.bb)||!J(ids[i],ids[j])) continue;
