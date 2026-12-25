@@ -2223,13 +2223,14 @@ function sbCaps(M,B){ const SB0=performance.now(), out={p:[],n:[],c:[],l:[],ln:[
     const line=(a,b)=>{ out.l.push(...P3(a),...P3(b)); out.ln.push(...nn,...nn); out.lc.push(0,0,0,0,0,0); };
     for(const C of CH){ const cc=CO.get(C.bk)||[.55,.3,.25]; for(const pg of C.ring){ const pc=sbClip(pg,B,o,w); if(pc.length<3) continue; if(fill(pc,cc)) for(let a=0;a<pc.length;a++) line(pc[a],pc[(a+1)%pc.length]); } }
     /* 4. the caps */
-    const EG=new Map(), CHO=CH.map(c=>c.outer);
+    const EG=new Map(), CHO=CH.map(c=>c.outer); const WDm=new Map(), WD=bk=>{ const id=bk.split('|')[0]; if(!WDm.has(id)){ let v=false; for(const L of doc.levels) for(const it of L.items) if(it.id===id&&it.t==='stair') v=it.st==='wood'; WDm.set(id,v); } return WDm.get(id); };
     for(const [bk,R] of PL){ if(lyChimOf(bk)) continue; const cc=CO.get(bk)||[.6,.6,.6], tg=TG.get(bk), cutters=CHO.concat(tg==='wall'||tg==='gable'?SL:[]); let Bd=BDc.get(bk); if(Bd===undefined){ const W=lyWallOf(bk); Bd=W?lyBands(W.it,W.li):null; BDc.set(bk,Bd); }
       for(const pg0 of R) for(const poly of (cutters.length?cut(pg0,cutters):[pg0])){
         if(Bd){ /* a layered wall: the cut split by its layers, each drawn with the layer's own hatch */ const nx=Bd.n.x, ny=Bd.n.y, cx=o===0?nx:o===1?ny:0, cy=w===0?nx:w===1?ny:0, c0=(k===0?v*nx:k===1?v*ny:0)-(Bd.a.x*nx+Bd.a.y*ny);
           for(const b of Bd.B){ let pc=clipHalf(poly,cx,cy,c0-b.lo); if(pc.length<3) continue; pc=clipHalf(pc,-cx,-cy,b.hi-c0); if(pc.length<3) continue; let T2=[]; try{ T2=earcut2(pc); }catch(_){} if(!T2.length) continue; const gk=JSON.stringify(lyCut(b)); if(!GL.has(gk)) GL.set(gk,[]); const G=GL.get(gk); for(const tri of T2) for(const pt of tri) G.push(...P3(pt));
             for(let a=0;a<pc.length;a++) line(pc[a],pc[(a+1)%pc.length]); }
           continue; }
+        if(tg==='stair'){ /* a stair is cut with its material's hatch: wood for a wooden one, concrete for a solid or monolithic one */ let T2=[]; try{ T2=earcut2(poly); }catch(_){} if(T2.length){ const gk=JSON.stringify(lyCut({m:WD(bk)?'wood':'conc'})); if(!GL.has(gk)) GL.set(gk,[]); const G=GL.get(gk); for(const tri of T2) for(const pt of tri) G.push(...P3(pt)); for(let a=0;a<poly.length;a++) line(poly[a],poly[(a+1)%poly.length]); } continue; }
         if(fill(poly,cc)){ const ok=bk.split('|').slice(0,2).join('|'); if(!EG.has(ok)) EG.set(ok,[]); for(let a=0;a<poly.length;a++) EG.get(ok).push({a:poly[a],b:poly[(a+1)%poly.length],pk:bk}); } } }
     /* outlines; an edge lying on another piece of the same object is a seam, not drawn */
     for(const E of EG.values()){ const pcs=new Set(E.map(e=>e.pk)); for(const e of E){ if(pcs.size>1){ const mx=(e.a.x+e.b.x)/2, my=(e.a.y+e.b.y)/2; if(E.some(f=>f.pk!==e.pk&&segNear(mx,my,f.a,f.b)<0.6)) continue; } line(e.a,e.b); } } }
@@ -5826,7 +5827,7 @@ function drawLeader(it,sel){ const g=leaderGeom(it); if(!g) return; const T=toS(
   ctx.restore(); }
 /* ---------- лестницы: прямая, угловая, П-образная, по траектории ---------- */
 let stairKind='str', stairDraw=null, stairLive=null;
-const stairDef=()=>Object.assign({tread:300,w:900,gap:150},doc.settings.stair||{});
+const stairDef=()=>Object.assign({tread:300,w:900,gap:150,st:'wood'},doc.settings.stair||{}); /* a new stair is wooden by default */
 // шаг ступеней: авто — делим марш поровну, шаг как можно ближе к 300 мм (в пределах 290…350); вручную — заданный шаг
 function stairSteps(L,it){ if(it.tm){ const T=Math.max(50,it.tread||300); return {k:Math.max(1,Math.floor(L/T+1e-6)),t:T}; }
   let best=null; const k0=Math.max(1,Math.floor(L/350)), k1=Math.max(1,Math.ceil(L/290));
@@ -8065,7 +8066,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.56':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.57':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
