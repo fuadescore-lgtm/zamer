@@ -6303,5 +6303,6 @@
 "коснитесь рамы модуля этого стринга; по умолчанию — у «+»": "tap a module frame of this string; by default — at “+”",
 "от точки ⏚ до DC-кабеля; без неё PE идёт вдоль «+» автоматически": "from point ⏚ to the DC cable; without it PE runs along “+” automatically",
 "Кисть: ведите по модулям. Касание — включить / выключить, ▾ — «+» или «−»": "Brush: drag along the modules. Tap — on / off, ▾ — “+” or “−”",
-"Проверьте связь главной заземляющей…": "Check the main earthing bar link…"
+"Проверьте связь главной заземляющей…": "Check the main earthing bar link…",
+"Мебель, люди, машины": "Furniture, people, cars"
 }
