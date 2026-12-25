@@ -3737,7 +3737,7 @@
 "Разложить всё заново? Нарисованные вручную стринги будут заменены": "Lay out everything again? Hand-drawn strings will be replaced",
 "Рамка: обведите — свободные модули внутри станут стрингами по": "Frame: draw around — free modules inside become strings of",
 "Следующий мазок начнёт новый стринг на выбранном": "The next stroke starts a new string on the selected",
-"Кисть: ведите по модулям. Касание — переключить": "Brush: drag over modules. Tap — switch",
+"Кисть: ведите по модулям. Касание — переключить": "Brush: drag along the modules. Tap — toggle",
 "Изменения не применены. Закрыть без сохранения": "Changes are not applied. Close without saving",
 "Коснитесь — новый стринг пойдёт на этот": "Tap — the new string goes to this",
 "мм; появится на плане после «Применить": "mm; appears on the plan after “Apply",
@@ -6299,5 +6299,9 @@
 "Подряд": "In a row",
 "Не соответствует: здесь нет замкнутого контура стен — крышу можно нарисовать «Контур линиями»": "Does not fit: there is no closed outline of walls here — draw the roof with «Outline by lines»",
 "Заподлицо": "Flush",
-"Заподлицо: толщина в сторону стены, которую продолжает эта стена": "Flush: the thickness goes to the side of the wall this one continues"
+"Заподлицо: толщина в сторону стены, которую продолжает эта стена": "Flush: the thickness goes to the side of the wall this one continues",
+"коснитесь рамы модуля этого стринга; по умолчанию — у «+»": "tap a module frame of this string; by default — at “+”",
+"от точки ⏚ до DC-кабеля; без неё PE идёт вдоль «+» автоматически": "from point ⏚ to the DC cable; without it PE runs along “+” automatically",
+"Кисть: ведите по модулям. Касание — включить / выключить, ▾ — «+» или «−»": "Brush: drag along the modules. Tap — on / off, ▾ — “+” or “−”",
+"Проверьте связь главной заземляющей…": "Check the main earthing bar link…"
 }
