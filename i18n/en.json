@@ -6399,5 +6399,12 @@
 "Крюк с изолятором 0,4 кВ": "0.4 kV hook with insulator",
 "Опора: ж/б СВ, металлическая, уличное освещение — кабель прилипает к изоляторам и идёт по воздуху": "Pole: concrete SV, metal, street lighting — cables snap to the insulators and go by air",
 "частей": "parts",
-": внешний контур — граница, контуры внутри — отверстия (липнет к стенам)": ": outer outline — the edge, outlines inside — openings (snaps to walls)"
+": внешний контур — граница, контуры внутри — отверстия (липнет к стенам)": ": outer outline — the edge, outlines inside — openings (snaps to walls)",
+"Асфальт": "Asphalt",
+"Тротуарная плитка": "Paving slabs",
+"Дорога": "Road",
+"Тротуар": "Sidewalk",
+"Покрытия и слои перекрытий": "Surfaces and slab layers",
+"Роль": "Role",
+"покрытие": "surface"
 }
