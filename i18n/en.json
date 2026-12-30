@@ -6445,5 +6445,13 @@
 "План с фото: камера или галерея — стены и пол по рисунку от руки": "Plan from photo: camera or gallery — walls and floor from a hand drawing",
 "Размеры прочитаны и применены": "Dimensions read and applied",
 "Если открылась галерея: здесь камера недоступна — снимите план камерой планшета и выберите снимок": "If the gallery opened: the camera is not available here — take the photo with the tablet camera and pick it",
-"Камера ещё не готова": "The camera is not ready yet"
+"Камера ещё не готова": "The camera is not ready yet",
+"Крыша с фото": "Roof from photo",
+"Крыша с фото: эскиз крыши от руки — контур, конёк, стрелки уклонов с градусами; стены под ней с отступом на свес": "Roof from photo: a hand sketch of the roof — outline, ridge, slope arrows with degrees; walls under it set back by the overhang",
+"Эскиз крыши от руки: контур, конёк, стрелки уклонов и градусы распознаются прямо на устройстве; стены — под ней с отступом 400 мм": "Hand sketch of a roof: outline, ridge, slope arrows and degrees are recognised right on the device; walls go under it, 400 mm in",
+"Распознаю крышу…": "Recognising the roof…",
+"Скатов": "Slopes",
+"фронтонов": "gables",
+"уклоны": "pitches",
+"прочитано": "read"
 }
