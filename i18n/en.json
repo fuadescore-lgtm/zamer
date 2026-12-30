@@ -6443,5 +6443,7 @@
 "План с фото: камера или галерея — ИИ построит стены, окна, двери, пол и лестницы": "Plan from photo: camera or gallery — walls, floor (AI optional: windows, doors, stairs)",
 "План от руки: стены и пол распознаются прямо на устройстве, без интернета": "A hand-drawn plan: walls and floor are recognized on the device, offline",
 "План с фото: камера или галерея — стены и пол по рисунку от руки": "Plan from photo: camera or gallery — walls and floor from a hand drawing",
-"Размеры прочитаны и применены": "Dimensions read and applied"
+"Размеры прочитаны и применены": "Dimensions read and applied",
+"Если открылась галерея: здесь камера недоступна — снимите план камерой планшета и выберите снимок": "If the gallery opened: the camera is not available here — take the photo with the tablet camera and pick it",
+"Камера ещё не готова": "The camera is not ready yet"
 }
