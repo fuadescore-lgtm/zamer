@@ -8273,7 +8273,7 @@ function openProjectPicker(){ let inp=$('#bsOpenInp');
     inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const fr=new FileReader();
       fr.onload=()=>{ importProjectText(fr.result,f.name); inp.value=''; }; fr.onerror=()=>{ toast('Не удалось прочитать файл',true); inp.value=''; }; fr.readAsText(f,'utf-8'); }); }
   inp.click(); }
-const APP_VER=IS3D?'3D 3.3.70':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
+const APP_VER=IS3D?'3D 3.3.71':'4.0.18'; // версия 2D: 4.0.1, 4.0.2, 4.0.3…; версия 3D: 1.0.1, 1.0.2… — меняется при каждом выпуске APK
 let appView='recent', acctDelAsk=false; /* «Удалить аккаунт»: second tap confirms */
 // главное меню как «Файл» в Revit: слева команды, справа последние чертежи или параметры
 function renderSheet(view){ if(view) appView=view;
@@ -12087,8 +12087,8 @@ function open3D(){ try{ ovlHide(); }catch(_){} setTimeout(secbSync,0); linkPick=
   const sh=(t,src)=>{ const s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); return s; };
   const MS=matShaders(gl,'vec3 L=normalize(vec3(.45,-.6,.85));float d=abs(dot(n,L));','.42+.58*d'); /* wall materials: a pattern in the fragment shader */
   const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,MS.vs)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,MS.fs)); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) console.warn('3D shader',gl.getProgramInfoLog(pr));
-  const pl2=gl.createProgram(); gl.attachShader(pl2,sh(gl.VERTEX_SHADER,'attribute vec3 p;uniform mat4 m;uniform vec3 e;varying vec3 vw;void main(){vw=p;vec3 v=e-p;float d=length(v);gl_Position=m*vec4(p+v/d*min(40.,d*.0025),1.);}')); gl.attachShader(pl2,sh(gl.FRAGMENT_SHADER,'#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vw;uniform vec3 b0,b1;uniform float bon;void main(){if(bon>.5&&(any(lessThan(vw,b0-2.))||any(greaterThan(vw,b1+2.))))discard;gl_FragColor=vec4(.12,.12,.12,1.);}')); gl.linkProgram(pl2);
-  const plB=gl.createProgram(); gl.attachShader(plB,sh(gl.VERTEX_SHADER,'attribute vec3 p;uniform mat4 m;uniform vec3 e;void main(){vec3 v=e-p;float d=length(v);gl_Position=m*vec4(p+v/d*min(40.,d*.0025),1.);}')); gl.attachShader(plB,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}')); gl.linkProgram(plB); let bS=null, nS=0; // «Механика»: тонкий голубой контур панелей
+  const pl2=gl.createProgram(); gl.attachShader(pl2,sh(gl.VERTEX_SHADER,'attribute vec3 p;uniform mat4 m;uniform vec3 e;varying vec3 vw;void main(){vw=p;vec3 v=e-p;float d=length(v);gl_Position=m*vec4(p+v/d*min(12.,d*.0008),1.);}')); gl.attachShader(pl2,sh(gl.FRAGMENT_SHADER,'#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vw;uniform vec3 b0,b1;uniform float bon;void main(){if(bon>.5&&(any(lessThan(vw,b0-2.))||any(greaterThan(vw,b1+2.))))discard;gl_FragColor=vec4(.12,.12,.12,1.);}')); gl.linkProgram(pl2);
+  const plB=gl.createProgram(); gl.attachShader(plB,sh(gl.VERTEX_SHADER,'attribute vec3 p;uniform mat4 m;uniform vec3 e;void main(){vec3 v=e-p;float d=length(v);gl_Position=m*vec4(p+v/d*min(12.,d*.0008),1.);}')); gl.attachShader(plB,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}')); gl.linkProgram(plB); let bS=null, nS=0; // «Механика»: тонкий голубой контур панелей
   const buf=a=>{ const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW); return b; };
   let bP=buf(pos),bN=buf(nrm),bC=buf(col),bL=buf(lp), bTM=null, tX=[],tS=[],tQ=[],tPc=[], pos2=[],nrm2=[],col2=[], b2=null, nFace0=0, b3=null, n3=0, bX=null, nX=0, bT=[]; // выделенное — полупрозрачно
   // перестроить модель (после правки) — камера остаётся; выделенный элемент подсвечен
