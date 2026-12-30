@@ -6359,5 +6359,9 @@
 "Перемешать случайность": "Shuffle randomness",
 "Настройки": "Settings",
 "Выберите один или несколько": "Pick one or several",
-"Видов": "Kinds"
+"Видов": "Kinds",
+"по воздуху ⇅": "by air ⇅",
+"в траншее ⇅": "in trench ⇅",
+"участок трассы ": "route stretch ",
+" м идёт по воздуху между зданиями — на несущем тросе (или самонесущий кабель), с креплениями на стенах": " m runs through the air between buildings — on a carrier wire (or self-supporting cable), fixed on the walls"
 }
