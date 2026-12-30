@@ -6408,5 +6408,8 @@
 "Роль": "Role",
 "покрытие": "surface",
 "Бетон дорожный": "Road concrete",
-"Бетонная площадка": "Concrete pad"
+"Бетонная площадка": "Concrete pad",
+"Бордюр": "Curb",
+"✂ Вырезать": "✂ Cut out",
+"Вырезать из этого перекрытия другое: нажмите и коснитесь того, что вырезать (въезд из газона, бордюра…)": "Cut another slab out of this one: press, then tap the slab to cut out (a driveway out of the lawn, the curb…)"
 }
