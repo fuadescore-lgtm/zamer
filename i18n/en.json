@@ -6480,5 +6480,6 @@
 "Листы комплекта": "Sheets of the set",
 "Все листы скрыты — включите хотя бы один": "All sheets are hidden — turn at least one on",
 "Объект · штамп · формат листа": "Project · title block · paper",
-"книжный": "portrait"
+"книжный": "portrait",
+"В модели нет ничего для этого комплекта": "Nothing in the model for this set"
 }
