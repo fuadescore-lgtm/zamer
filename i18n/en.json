@@ -6564,5 +6564,10 @@
 "Длина / полезная, мм": "Length / effective, mm",
 "Марки на схеме — те же, что в таблицах. Желоб — вдоль карнизов, воронка не дальше 10 м по желобу.": "Marks on the drawing match the tables. Gutters run along the eaves, an outlet at least every 10 m of gutter.",
 "Количество — по полезной длине планки (с нахлёстом); ендова — нижняя и верхняя.": "Quantities use the effective length (with laps); valleys take a lower and an upper piece.",
-"Длина труб — от карниза до земли; на каждую воронку — труба, 2 колена, отлив.": "Pipe length is eave to ground; each outlet gets a pipe, 2 elbows and a shoe."
+"Длина труб — от карниза до земли; на каждую воронку — труба, 2 колена, отлив.": "Pipe length is eave to ground; each outlet gets a pipe, 2 elbows and a shoe.",
+"Доборные элементы (все стыки, фартуки дымоходов) и водосток": "Trims (all joints, chimney aprons) and gutters",
+"Проходка кровельная (фартук) дымохода": "Roof penetration boot (apron), chimney",
+"Фартук дымохода": "Chimney apron",
+"планка примыкания по периметру": "abutment flashing round the perimeter",
+"Количество — по полезной длине планки (с нахлёстом); ендова — нижняя и верхняя. Фартук дымохода — по всему периметру, где дымоход касается ската.": "Quantities use the effective length (with laps); valleys take a lower and an upper piece. The chimney apron runs round the whole perimeter where the chimney meets the slope."
 }
