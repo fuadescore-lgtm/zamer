@@ -6593,5 +6593,6 @@
 "Длина труб — от карниза до земли или до нижней крыши; на каждую воронку — труба и 2 колена, отлив — у земли.": "Pipe length is eave to ground or to the lower roof; each outlet gets a pipe and 2 elbows, a shoe at the ground.",
 "до земли (ниже нет крыши)": "to the ground (no roof below)",
 "нет воронки": "no outlet",
-"⚠ — больше 10 м на воронку или желоб без воронки: поправьте в меню крыши → «Водосток».": "⚠ — more than 10 m per outlet or a gutter without an outlet: fix it in the roof menu → «Gutters»."
+"⚠ — больше 10 м на воронку или желоб без воронки: поправьте в меню крыши → «Водосток».": "⚠ — more than 10 m per outlet or a gutter without an outlet: fix it in the roof menu → «Gutters».",
+"Касание желоба — добавить воронку · касание воронки — убрать · тяните — переместить · двумя пальцами — масштаб": "Tap the gutter — add an outlet · tap an outlet — remove · drag — move · two fingers — zoom"
 }
