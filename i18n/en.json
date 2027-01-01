@@ -6603,5 +6603,6 @@
 "Оклад окна": "Window flashing",
 "Плоская кровля: мембрана или наплавляемый материал (с запасом 15 %)": "Flat roof: membrane or torch-on (15 % allowance)",
 "Верхняя планка ската (примыкание к стене или торец)": "Top-of-slope flashing (wall abutment or top edge)",
-"Водосточная труба": "Downpipe"
+"Водосточная труба": "Downpipe",
+"«Желоб, м» — сколько желоба собирает воду в эту воронку; уклон желоба 3 мм/м к ней.": "“Gutter, m” — how much gutter drains into this outlet; the gutter falls 3 mm/m toward it."
 }
