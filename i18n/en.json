@@ -6569,5 +6569,11 @@
 "Проходка кровельная (фартук) дымохода": "Roof penetration boot (apron), chimney",
 "Фартук дымохода": "Chimney apron",
 "планка примыкания по периметру": "abutment flashing round the perimeter",
-"Количество — по полезной длине планки (с нахлёстом); ендова — нижняя и верхняя. Фартук дымохода — по всему периметру, где дымоход касается ската.": "Quantities use the effective length (with laps); valleys take a lower and an upper piece. The chimney apron runs round the whole perimeter where the chimney meets the slope."
+"Количество — по полезной длине планки (с нахлёстом); ендова — нижняя и верхняя. Фартук дымохода — по всему периметру, где дымоход касается ската.": "Quantities use the effective length (with laps); valleys take a lower and an upper piece. The chimney apron runs round the whole perimeter where the chimney meets the slope.",
+"Доборные элементы: все стыки, фартуки дымоходов": "Trims: all joints, chimney aprons",
+"Водосточная система: желоба, воронки, трубы": "Gutter system: gutters, outlets, pipes",
+"Водосточная система: схема": "Gutter system: drawing",
+"Доборные элементы: схема": "Trims: drawing",
+"Марки на схеме — те же, что в таблице.": "Marks on the drawing match the table.",
+"Желоб — вдоль карнизов, воронка не дальше 10 м по желобу. Марки — те же, что в таблице.": "Gutters run along the eaves, an outlet at least every 10 m of gutter. Marks match the table."
 }
