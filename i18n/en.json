@@ -6594,5 +6594,13 @@
 "до земли (ниже нет крыши)": "to the ground (no roof below)",
 "нет воронки": "no outlet",
 "⚠ — больше 10 м на воронку или желоб без воронки: поправьте в меню крыши → «Водосток».": "⚠ — more than 10 m per outlet or a gutter without an outlet: fix it in the roof menu → «Gutters».",
-"Касание желоба — добавить воронку · касание воронки — убрать · тяните — переместить · двумя пальцами — масштаб": "Tap the gutter — add an outlet · tap an outlet — remove · drag — move · two fingers — zoom"
+"Касание желоба — добавить воронку · касание воронки — убрать · тяните — переместить · двумя пальцами — масштаб": "Tap the gutter — add an outlet · tap an outlet — remove · drag — move · two fingers — zoom",
+"Оклад мансардного окна": "Skylight flashing kit",
+"Ендова слухового окна": "Dormer valley",
+"Примыкание щёчек слухового окна": "Dormer cheek abutment",
+"Конёк слухового окна": "Dormer ridge",
+"Торцевая планка слухового окна": "Dormer barge flashing",
+"Оклад окна": "Window flashing",
+"Плоская кровля: мембрана или наплавляемый материал (с запасом 15 %)": "Flat roof: membrane or torch-on (15 % allowance)",
+"Верхняя планка ската (примыкание к стене или торец)": "Top-of-slope flashing (wall abutment or top edge)"
 }
