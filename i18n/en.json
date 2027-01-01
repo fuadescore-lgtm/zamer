@@ -6481,5 +6481,17 @@
 "Все листы скрыты — включите хотя бы один": "All sheets are hidden — turn at least one on",
 "Объект · штамп · формат листа": "Project · title block · paper",
 "книжный": "portrait",
-"В модели нет ничего для этого комплекта": "Nothing in the model for this set"
+"В модели нет ничего для этого комплекта": "Nothing in the model for this set",
+"План кровли: скаты": "Roof plan: slopes",
+"Скаты кровли": "Roof slopes",
+"Номера в кружках — скаты; стрелка — вниз по скату, рядом уклон. Площади и длины — со свесами.": "Circled numbers are slopes; the arrow points down the slope, with its pitch beside it. Areas and lengths include overhangs.",
+"№ ската": "Slope no.",
+"Площадь в плане, м²": "Plan area, m²",
+"Площадь ската, м²": "Slope area, m²",
+"Длина по скату, м": "Slope length, m",
+"Подъём, м": "Rise, m",
+"Фронтон": "Gable",
+"Вальма (ребро)": "Hip",
+"Ендова": "Valley",
+"План кровли: скаты № 1…n, уклоны, площади": "Roof plan: slopes no. 1…n, pitches, areas"
 }
